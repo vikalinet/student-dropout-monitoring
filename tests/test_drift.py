@@ -1,14 +1,17 @@
 import pandas as pd
 
+from src.config import load_config
 from src.drift import make_current
+
+REAL_CONFIG = load_config()
 
 CONFIG = {
     "dataset": {"age_column": "Age at enrollment"},
     "drift": {
-        "age_shift_years": 5,
-        "target_positive_rate": 0.8,
-        "grade_deflation_column": "Curricular units 2nd sem (approved)",
-        "grade_deflation_factor": 0.0,
+        "age_shift_years": REAL_CONFIG["drift"]["age_shift_years"],
+        "target_positive_rate": REAL_CONFIG["drift"]["target_positive_rate"],
+        "grades_column": REAL_CONFIG["drift"]["grades_column"],
+        "grades_missing_value": REAL_CONFIG["drift"]["grades_missing_value"],
     },
 }
 
@@ -38,10 +41,10 @@ def test_prior_shift():
     result = make_current(frame, "prior_shift", CONFIG)
 
     assert len(result) == len(frame)
-    assert abs(result["dropout"].mean() - 0.8) < 0.02
+    assert abs(result["dropout"].mean() - CONFIG["drift"]["target_positive_rate"]) < 0.02
 
 
-def test_grade_deflation():
+def test_grades_missing():
     frame = pd.DataFrame(
         {
             "Age at enrollment": [20, 30],
@@ -50,7 +53,7 @@ def test_grade_deflation():
         }
     )
 
-    result = make_current(frame, "grade_deflation", CONFIG)
+    result = make_current(frame, "grades_missing", CONFIG)
 
     assert result["Curricular units 2nd sem (approved)"].tolist() == [0, 0]
 
@@ -66,4 +69,4 @@ def test_combined_shift():
     result = make_current(frame, "combined", CONFIG)
 
     assert result["Age at enrollment"].min() == 25
-    assert abs(result["dropout"].mean() - 0.8) < 0.02
+    assert abs(result["dropout"].mean() - CONFIG["drift"]["target_positive_rate"]) < 0.02

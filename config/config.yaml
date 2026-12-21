@@ -47,13 +47,13 @@ model:
 drift:
   age_shift_years: 5
   target_positive_rate: 0.6
-  grade_deflation_column: Curricular units 2nd sem (approved)
-  grade_deflation_factor: 0.0
+  grades_column: Curricular units 2nd sem (approved)
+  grades_missing_value: 0
   scenarios:
     - none
     - age_shift
     - prior_shift
-    - grade_deflation
+    - grades_missing
     - combined
 
 fairness:
