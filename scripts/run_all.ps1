@@ -4,7 +4,9 @@ Set-Location $root
 
 poetry install
 poetry run python -m src.train
+poetry run python -m src.alert_rules
 docker compose up -d
+docker compose restart prometheus
 
 $deadline = (Get-Date).AddMinutes(2)
 $ready = $false

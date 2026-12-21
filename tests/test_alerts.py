@@ -1,5 +1,6 @@
 import yaml
 
+from src.alert_rules import OUTPUT_PATH, render_alert_rules
 from src.config import ROOT, load_config
 
 
@@ -29,3 +30,7 @@ def test_alert_thresholds_match_config():
     assert float(dp_expression.split()[-1]) == config["fairness"]["dp_gap_warn"]
     assert float(di_expression.split()[-1]) == config["fairness"]["di_ratio_warn"]
     assert float(volume_expression.split()[-1]) == config["data_quality"]["min_rows"]
+
+
+def test_alert_rules_file_is_rendered_from_config():
+    assert OUTPUT_PATH.read_text(encoding="utf-8") == render_alert_rules(load_config())
