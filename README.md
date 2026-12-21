@@ -10,17 +10,6 @@
 `Enrolled` и `Graduate` объединены в `dropout = 0` («не отчислен»). Модель и метрики
 оценивают именно факт отчисления, а не различие между `Enrolled` и `Graduate`.
 
-## Что закрывает задание
-
-| Пункт | Реализация |
-|---|---|
-| 01. Датасет | UCI 697, загрузка в `data/raw/student_dropout.csv` |
-| 02. Модель | CatBoostClassifier, бинарная классификация; train/validation/test 55/15/30 |
-| 03. Дрифт | `age + 5 лет`, сдвиг доли целевого класса до 60%, обнуление оценок, комбинированный сценарий |
-| 04. Evidently | HTML- и JSON-отчёты в `reports/`; reference — validation, current — сдвинутый test |
-| 05. Fairness | demographic parity, equal opportunity, FPR gap, disparate impact по полу |
-| 06. Prometheus | Pushgateway, метрики F1/дрифта/fairness, 6 правил алертов, Alertmanager → webhook |
-
 ## Структура
 
 ```
@@ -33,9 +22,14 @@ student-dropout-monitoring/
 │   ├── drift.py         сценарии дрифта
 │   ├── fairness.py      метрики по полу
 │   ├── report.py        Evidently, разбор отчёта
+│   ├── quality.py       проверки качества батча до расчёта дрифта
 │   ├── metrics.py       Prometheus/Pushgateway
 │   └── monitor.py       полный цикл мониторинга
 ├── scripts/run_all.ps1  обучение + стек + ожидание Pushgateway + мониторинг
+├── docs/
+│   ├── model_card.md            паспорт модели
+│   ├── monitoring_registry.md   реестр сигналов, метрик и порогов
+│   └── runbook.md               порядок реакции на алерты
 ├── infra/
 │   ├── prometheus/      scrape + alert rules
 │   ├── alertmanager/    маршрутизация алертов
@@ -127,8 +121,7 @@ DP gap на `none` равен `0.217` — выше порога fairness-але�
 | `grades_missing` | `Curricular units 2nd sem (approved) = 0` |
 | `combined` | `age_shift` + `prior_shift` |
 
-`grade_deflation` переименован в `grades_missing`: сценарий не «дефлирует» оценки
-коэффициентом, а обнуляет их.
+`grades_missing` обнуляет оценки: `Curricular units 2nd sem (approved) = 0`.
 
 Как работает `prior_shift`: `_resample_prior` приводит долю положительного класса
 к `drift.target_positive_rate: 0.6` при сохранении общего числа строк. На тесте из
@@ -150,12 +143,31 @@ Reference для Evidently — validation, current — тест после пр�
 Если `ClassificationPreset` не отрабатывает, `src/report.py` выводит `RuntimeWarning`
 с причиной и откатывается на `DataDriftPreset`.
 
-Отдельной ручной поправки `target_drift` больше нет: флаг приходит из Evidently
-(`ValueDrift(column=target)`), поэтому `prior_shift` и `combined` дают `target_drift = 1`
-честным путём.
+Флаг `target_drift` формирует Evidently (`ValueDrift(column=target)`), поэтому
+`prior_shift` и `combined` дают `target_drift = 1`.
 
 Отчёты Evidently: `reports/evidently_<scenario>.html` и `.json`.
 Сводные метрики: `reports/metrics_<scenario>.json`.
+
+## Проверка качества данных
+
+До расчёта дрифта `src/quality.py::check_data_quality` проверяет текущий батч
+относительно reference и `data_quality` из конфига:
+
+| Проверка | Условие | Порог в конфиге |
+|---|---|---|
+| `schema` | Порядок и состав колонок совпадают с reference | — |
+| `min_rows` | Размер батча не меньше минимума | `data_quality.min_rows: 100` |
+| `missing_share` | Доля пропусков не выше порога | `data_quality.max_missing_share: 0.01` |
+| `duplicate_share` | Доля полных дубликатов строк не выше порога | `data_quality.max_duplicate_share: 0.20` |
+| `age_range` | Возраст в диапазоне и приводится к числу | `data_quality.age_min: 15`, `age_max: 80` |
+
+Результат (`quality_ok`, `violations`, `rows`, `missing_share`,
+`duplicate_share`, `age_out_of_range`) пишется в `metrics_<scenario>.json` и
+экспортируется в Prometheus. В `prior_shift` и `combined` positives
+ресемплируются с возвратом, поэтому `duplicate_share = 0.333` и
+`quality_ok = 0` — это ожидаемое поведение синтетического сценария, но в реальном
+потоке такой батч должен быть отклонён или исправлен источник.
 
 ## Метрики Prometheus
 
@@ -166,8 +178,13 @@ Reference для Evidently — validation, current — тест после пр�
 | `student_dropout_model_recall` | recall |
 | `student_dropout_model_accuracy` | accuracy |
 | `student_dropout_model_roc_auc` | ROC AUC |
+| `student_dropout_model_brier_score` | Brier score (калибровка вероятностей) |
 | `student_dropout_rows` | размер батча |
 | `student_dropout_positive_rate` | доля `dropout = 1` в батче |
+| `student_dropout_data_missing_share` | доля пропусков в батче |
+| `student_dropout_data_duplicate_share` | доля полных дубликатов строк |
+| `student_dropout_data_age_out_of_range` | строк с возрастом вне диапазона |
+| `student_dropout_data_quality_ok` | флаг прохождения проверок качества данных |
 | `student_dropout_drift_share` | доля колонок с дрифтом |
 | `student_dropout_dataset_drift` | флаг дрифта датасета |
 | `student_dropout_target_drift` | флаг дрифта таргета |
@@ -196,9 +213,11 @@ Reference для Evidently — validation, current — тест после пр�
 | `StudentDropoutFairnessGap` | `student_dropout_fairness_dp_gap > 0.20` | `fairness.dp_gap_warn` |
 | `StudentDropoutFairnessDIRatio` | `student_dropout_fairness_di_ratio < 0.80` | `fairness.di_ratio_warn` |
 | `StudentDropoutDatasetDrift` | `student_dropout_dataset_drift == 1` | `monitoring.drift_share_threshold` |
+| `StudentDropoutLowVolume` | `student_dropout_rows < 100` | `data_quality.min_rows` |
+| `StudentDropoutDataQuality` | `student_dropout_data_quality_ok == 0` | `data_quality` |
 
-Правила — `infra/prometheus/alerts.yml`. `tests/test_alerts.py` сверяет выражения
-с порогами из `config.yaml`, чтобы значения не расходились.
+Правила — `infra/prometheus/alerts.yml` (8 правил). `tests/test_alerts.py` сверяет
+выражения с порогами из `config.yaml`, чтобы значения не расходились.
 
 Alertmanager (`infra/alertmanager/alertmanager.yml`) отправляет уведомления receiver'у
 `webhook` на `http://alert-sink:8080/alerts`. `alert-sink` — простой HTTP-сервер на
@@ -209,9 +228,19 @@ Alertmanager (`infra/alertmanager/alertmanager.yml`) отправляет уве
 docker compose logs -f alert-sink
 ```
 
-Проверка доставки реальная: в логах `alert-sink` видны `POST /alerts` с группами
-`StudentDropoutAgeDrift`, `StudentDropoutDatasetDrift`, `StudentDropoutModelF1Low`,
-`StudentDropoutFairnessDIRatio` и другими; пример — `artifacts/alert_sink_delivery.log`.
+В логах `alert-sink` видны `POST /alerts` с группами `StudentDropoutAgeDrift`,
+`StudentDropoutDatasetDrift`, `StudentDropoutModelF1Low`,
+`StudentDropoutFairnessDIRatio`, `StudentDropoutDataQuality` и другими; пример —
+`artifacts/alert_sink_delivery.log`.
+
+## Документация мониторинга
+
+- `docs/model_card.md` — паспорт модели: назначение, границы применимости,
+  данные, таргет, сплит, baseline-метрики, эталон, fairness и ограничения;
+- `docs/monitoring_registry.md` — реестр сигналов: метрика, порог, `for`,
+  минимальный объём, действие и владелец;
+- `docs/runbook.md` — порядок реакции на алерт: подтвердить → понять причину →
+  оценить последствия → назначить меру → проверить результат.
 
 ## Fairness
 
@@ -245,14 +274,19 @@ di_ratio = min(selection_rate) / max(selection_rate)
 
 ## Grafana
 
-Дашборд `infra/grafana/dashboards/student_dropout.json` показывает 4 столбчатые
-панели по сценариям (сценарии подписаны на оси, данные — instant-запросы):
+Дашборд `infra/grafana/dashboards/student_dropout.json` показывает 9 панелей по
+сценариям (сценарии подписаны на оси, данные — instant-запросы):
 
 - **F1 score by scenario** — линия порога `0.65`, значения ниже красные;
 - **Drift share by scenario** — линия порога `0.20`, значения выше красные;
 - **Demographic parity gap by scenario** — линия порога `0.20`, значения выше красные;
 - **Selection rate by sex and scenario** — столбцы `female / <scenario>` и
-  `male / <scenario>`.
+  `male / <scenario>`;
+- **Brier score by scenario** — калибровка вероятностей, чем ниже, тем лучше;
+- **Duplicate rows share by scenario** — линия порога `0.20`, значения выше красные;
+- **Drifted columns by scenario** — таблица колонок с `student_dropout_column_drift == 1`;
+- **Batch size by scenario** — линия порога `100` (алерт `StudentDropoutLowVolume`);
+- **Positive rate by scenario** — доля `dropout = 1` в батче.
 
 ## Тесты
 
@@ -268,9 +302,12 @@ poetry run pytest -q
 - `tests/test_fairness.py` — расчёт групповых метрик и разрывов;
 - `tests/test_report.py` — парсер Evidently, исключение `Target`/`Gender`/`sex`,
   предупреждение при fallback `ClassificationPreset`;
-- `tests/test_metrics.py` — экспорт метрик в Prometheus, ошибка push в `stderr`
-  и ненулевой код, режим `push=False`;
-- `tests/test_alerts.py` — соответствие выражений алертов порогам `config.yaml`.
+- `tests/test_metrics.py` — экспорт метрик в Prometheus (включая Brier и качество
+  данных), ошибка push в `stderr` и ненулевой код, режим `push=False`;
+- `tests/test_quality.py` — проверки схемы, объёма, пропусков, дубликатов,
+  возрастного диапазона и минимального размера батча;
+- `tests/test_alerts.py` — соответствие выражений алертов порогам `config.yaml`
+  (включая `StudentDropoutLowVolume` и `StudentDropoutDataQuality`).
 
 ## Линтеры и форматтеры
 
@@ -286,29 +323,32 @@ poetry run pre-commit install
 
 Обучение (`models/baseline_metrics.json`): `n_train = 2433`, `n_validation = 663`,
 `n_test = 1328`; на тесте accuracy `0.877`, precision `0.840`, recall `0.761`,
-F1 `0.799`, ROC AUC `0.913`.
+F1 `0.799`, ROC AUC `0.913`, Brier score `0.128`.
 
 Результат прогона `poetry run python -m src.monitor --scenario all`:
 
-| Сценарий | F1 | Drift share | Target drift | Age drift | DP gap | DI ratio |
-|---|---:|---:|---:|---:|---:|---:|
-| none | 0.799 | 0.11 | 0 | 0 | 0.179 | 0.561 |
-| age_shift | 0.797 | 0.13 | 0 | 1 | 0.184 | 0.555 |
-| prior_shift | 0.847 | 0.50 | 1 | 1 | 0.183 | 0.689 |
-| grades_missing | 0.637 | 0.18 | 0 | 0 | 0.153 | 0.780 |
-| combined | 0.847 | 0.50 | 1 | 1 | 0.185 | 0.687 |
+| Сценарий | F1 | Brier | Drift share | Target drift | Age drift | DP gap | DI ratio | Duplicate share | Quality |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| none | 0.799 | 0.128 | 0.11 | 0 | 0 | 0.179 | 0.561 | 0.00 | OK |
+| age_shift | 0.797 | 0.128 | 0.13 | 0 | 1 | 0.184 | 0.555 | 0.00 | OK |
+| prior_shift | 0.847 | 0.153 | 0.50 | 1 | 1 | 0.183 | 0.689 | 0.33 | FAIL |
+| grades_missing | 0.637 | 0.218 | 0.18 | 0 | 0 | 0.153 | 0.780 | 0.00 | OK |
+| combined | 0.847 | 0.152 | 0.50 | 1 | 1 | 0.185 | 0.687 | 0.33 | FAIL |
 
 Что видно:
 
-- `grades_missing` роняет F1 до `0.637` (ниже `0.65`) и запускает
-  `StudentDropoutModelF1Low`;
+- `grades_missing` роняет F1 до `0.637` (ниже `0.65`) и ухудшает калибровку
+  вероятностей (Brier `0.128` → `0.218`), запускает `StudentDropoutModelF1Low`;
 - `prior_shift` и `combined` дают `drift_share = 0.50 >= 0.20` и запускают
   `StudentDropoutTargetDrift` и `StudentDropoutDatasetDrift`;
+- `prior_shift` и `combined` из-за дубликатов ресемплинга дают
+  `duplicate_share = 0.33 > 0.20` и запускают `StudentDropoutDataQuality`;
 - `age_shift`, `prior_shift` и `combined` дают дрифт по `Age at enrollment` и
   запускают `StudentDropoutAgeDrift` (в `prior_shift`/`combined` дрифт возраста —
   побочный эффект ресемплинга);
 - `none` имеет `drift_share = 0.11` из-за конечных размеров validation/test,
   но ниже порога `0.20`, поэтому `StudentDropoutDatasetDrift` не срабатывает;
+- `StudentDropoutLowVolume` не срабатывает: во всех сценариях 1 328 строк ≥ 100;
 - `StudentDropoutFairnessGap` не срабатывает ни в одном сценарии (DP gap ≤ 0.185);
 - `StudentDropoutFairnessDIRatio` срабатывает во всех сценариях, включая `none`
   (DI ratio ≤ 0.780), — это отражает уже существующее смещение модели по полу.
@@ -317,13 +357,16 @@ F1 `0.799`, ROC AUC `0.913`.
 
 - `artifacts/screenshots/grafana_dashboard.png` — дашборд Grafana с порогами и
   подписями сценариев;
-- `artifacts/screenshots/prometheus_alerts.png` — 6 правил алертов и их состояние;
+- `artifacts/screenshots/prometheus_alerts.png` — 8 правил алертов и их состояния;
 - `artifacts/screenshots/alertmanager_alerts.png` — сгруппированные алерты у receiver
   `webhook`;
 - `artifacts/screenshots/evidently_report.png` — пример HTML-отчёта Evidently;
 - `artifacts/sample_report/evidently_prior_shift.html` и `.json` — полный пример
   отчёта Evidently для `prior_shift`;
-- `artifacts/sample_report/metrics_*.json` — JSON-метрики по всем сценариям;
+- `artifacts/sample_report/baseline_metrics.json` — метрики baseline на test,
+  включая Brier score;
+- `artifacts/sample_report/metrics_*.json` — JSON-метрики по всем сценариям,
+  включая Brier, качество данных и fairness;
 - `artifacts/alert_sink_delivery.log` — пример реально доставленных webhook-алертов.
 
 ## Данные и лицензия
@@ -336,5 +379,4 @@ F1 `0.799`, ROC AUC `0.913`.
 Realinho, V., Vieira, P., Neto, C., et al. *Predict Students' Dropout and
 Academic Success*. UCI Machine Learning Repository, 2021.
 DOI: [10.24432/C5MC89](https://doi.org/10.24432/C5MC89), лицензия CC BY 4.0.
-9), лицензия CC BY 4.0.
-�ия CC BY 4.0.
+C89](https://doi.org/10.24432/C5MC89), лицензия CC BY 4.0.

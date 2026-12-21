@@ -6,8 +6,9 @@
 ## Скриншоты
 
 - `screenshots/grafana_dashboard.png` — дашборд Grafana: F1, drift share,
-  DP gap и selection rate по сценариям; пороги 0.65 и 0.20 подсвечены.
-- `screenshots/prometheus_alerts.png` — шесть правил алертов и их состояние
+  DP gap, selection rate, Brier score, доля дубликатов, таблица дрифтующих
+  колонок, размер батча и positive rate по сценариям.
+- `screenshots/prometheus_alerts.png` — восемь правил алертов и их состояние
   после прогона.
 - `screenshots/alertmanager_alerts.png` — сгруппированные алерты у receiver
   `webhook`.
@@ -18,9 +19,10 @@
 
 - `sample_report/evidently_prior_shift.html` — полный HTML-отчёт Evidently;
 - `sample_report/evidently_prior_shift.json` — тот же отчёт в JSON;
-- `sample_report/baseline_metrics.json` — метрики обученной модели на test;
-- `sample_report/metrics_<scenario>.json` — метрики модели, дрифта и fairness
-  по всем пяти сценариям;
+- `sample_report/baseline_metrics.json` — метрики обученной модели на test,
+  включая Brier score;
+- `sample_report/metrics_<scenario>.json` — метрики модели, дрифта, качества
+  данных и fairness по всем пяти сценариям;
 - `alert_sink_delivery.log` — пример реально доставленных Alertmanager
   webhook-сообщений в `alert-sink`.
 

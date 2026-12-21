@@ -7,6 +7,7 @@
   "recall": 0.7611241217798594,
   "f1": 0.7985257985257985,
   "roc_auc": 0.9129408645611043,
+  "brier_score": 0.12776941129968566,
   "drift_share": 0.10526315789473684,
   "dataset_drift": 0,
   "target_drift": 0,
@@ -49,6 +50,14 @@
     "Curricular units 2nd sem (without evaluations)": 1,
     "target": 0,
     "prediction": 0
+  },
+  "data_quality": {
+    "rows": 1328,
+    "missing_share": 0.0,
+    "duplicate_share": 0.0,
+    "age_out_of_range": 0,
+    "quality_ok": 1,
+    "violations": []
   },
   "fairness": {
     "groups": [
