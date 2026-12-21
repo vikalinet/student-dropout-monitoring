@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+import sys
 
 from prometheus_client import CollectorRegistry, Gauge, push_to_gateway
 
@@ -63,7 +64,7 @@ def _make_gauges(
     }
 
 
-def publish(scenario: str, payload: dict, config: dict, push: bool = True) -> None:
+def build_registry(scenario: str, payload: dict) -> CollectorRegistry:
     registry = CollectorRegistry()
     model_gauges = _make_gauges(registry, MODEL_METRICS, ["scenario"])
     batch_gauges = _make_gauges(registry, BATCH_METRICS, ["scenario"])
@@ -98,6 +99,12 @@ def publish(scenario: str, payload: dict, config: dict, push: bool = True) -> No
         for key, gauge in group_gauges.items():
             _set(gauge, group[key], scenario=scenario, sex=group["sex"])
 
+    return registry
+
+
+def publish(scenario: str, payload: dict, config: dict, push: bool = True) -> None:
+    registry = build_registry(scenario, payload)
+
     if not push:
         return
 
@@ -109,4 +116,5 @@ def publish(scenario: str, payload: dict, config: dict, push: bool = True) -> No
             grouping_key={"scenario": scenario},
         )
     except Exception as error:
-        print(f"pushgateway unavailable: {error}")
+        print(f"pushgateway unavailable: {error}", file=sys.stderr)
+        raise
