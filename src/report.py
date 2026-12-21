@@ -43,7 +43,7 @@ def build_report(reference, current):
     )
 
     last_error = None
-    
+
     for metrics in presets:
         try:
             return Report(metrics=metrics).run(
@@ -73,7 +73,7 @@ def parse_report(result, target_column: str = "target") -> dict:
         if metric_name.startswith("ValueDrift(column="):
             config = item.get("config", {})
             column = config.get("column")
-            
+
             if not column:
                 column = metric_name.split("column=", 1)[1].split(",", 1)[0]
 
@@ -88,7 +88,7 @@ def parse_report(result, target_column: str = "target") -> dict:
                     drifted = int(float(value) >= threshold)
 
                 column_drift[column] = drifted
-                
+
                 if column == target_column:
                     target_drift = drifted
 
