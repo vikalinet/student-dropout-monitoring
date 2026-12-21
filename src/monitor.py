@@ -6,6 +6,7 @@ import json
 from catboost import CatBoostClassifier
 from sklearn.metrics import (
     accuracy_score,
+    brier_score_loss,
     f1_score,
     precision_score,
     recall_score,
@@ -17,6 +18,7 @@ from .data import load_dataset, prepare_features, split_data
 from .drift import make_current
 from .fairness import compute_fairness
 from .metrics import publish
+from .quality import check_data_quality
 from .report import build_report, parse_report
 
 
@@ -45,6 +47,7 @@ def run_scenario(
     # Reference — валидационная выборка, current — сдвинутый тест.
     reference = reference_frame.copy()
     current = make_current(test_frame, scenario, config)
+    data_quality = check_data_quality(reference, current, config)
 
     reference_probability = model.predict_proba(prepare_features(reference, features, categorical))[
         :, 1
@@ -89,12 +92,14 @@ def run_scenario(
         "roc_auc": float(roc_auc_score(current["dropout"], current["probability"]))
         if current["dropout"].nunique() > 1
         else float("nan"),
+        "brier_score": float(brier_score_loss(current["dropout"], current["probability"])),
         "drift_share": float(drift["drift_share"]),
         "dataset_drift": int(
             drift["drift_share"] >= float(config["monitoring"]["drift_share_threshold"])
         ),
         "target_drift": int(drift["target_drift"]),
         "column_drift": drift["column_drift"],
+        "data_quality": data_quality,
         "fairness": fairness,
         "threshold": threshold,
     }
@@ -139,7 +144,10 @@ def main() -> None:
             )
         )
 
-    print(f"{'scenario':12} {'f1':>6} {'drift':>6} {'target':>6} {'dp_gap':>7} {'age':>4}")
+    print(
+        f"{'scenario':12} {'f1':>6} {'brier':>6} {'drift':>6} {'target':>6} "
+        f"{'dp_gap':>7} {'age':>4} {'quality':>7}"
+    )
 
     for result in results:
         age_drift = result["column_drift"].get(config["dataset"]["age_column"], 0)
@@ -147,10 +155,12 @@ def main() -> None:
         print(
             f"{result['scenario']:12} "
             f"{result['f1']:6.3f} "
+            f"{result['brier_score']:6.3f} "
             f"{result['drift_share']:6.2f} "
             f"{result['target_drift']:6d} "
             f"{result['fairness']['dp_gap']:7.3f} "
-            f"{age_drift:4d}"
+            f"{age_drift:4d} "
+            f"{result['data_quality']['quality_ok']:7d}"
         )
 
 

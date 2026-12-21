@@ -18,11 +18,14 @@ def test_alert_thresholds_match_config():
     f1_expression = expressions["StudentDropoutModelF1Low"]
     dp_expression = expressions["StudentDropoutFairnessGap"]
     di_expression = expressions["StudentDropoutFairnessDIRatio"]
+    volume_expression = expressions["StudentDropoutLowVolume"]
 
     assert f1_expression.startswith("student_dropout_model_f1 < ")
     assert dp_expression.startswith("student_dropout_fairness_dp_gap > ")
     assert di_expression.startswith("student_dropout_fairness_di_ratio < ")
+    assert expressions["StudentDropoutDataQuality"] == "student_dropout_data_quality_ok == 0"
 
     assert float(f1_expression.split()[-1]) == config["monitoring"]["f1_warn"]
     assert float(dp_expression.split()[-1]) == config["fairness"]["dp_gap_warn"]
     assert float(di_expression.split()[-1]) == config["fairness"]["di_ratio_warn"]
+    assert float(volume_expression.split()[-1]) == config["data_quality"]["min_rows"]

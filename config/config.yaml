@@ -56,6 +56,13 @@ drift:
     - grades_missing
     - combined
 
+data_quality:
+  min_rows: 100
+  max_missing_share: 0.01
+  max_duplicate_share: 0.20
+  age_min: 15
+  age_max: 80
+
 fairness:
   dp_gap_warn: 0.20
   di_ratio_warn: 0.80

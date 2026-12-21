@@ -14,10 +14,19 @@ def sample_payload() -> dict:
         "recall": 0.6,
         "f1": 0.65,
         "roc_auc": 0.9,
+        "brier_score": 0.12,
         "drift_share": 0.2,
         "dataset_drift": 1,
         "target_drift": 0,
         "column_drift": {"Age at enrollment": 1},
+        "data_quality": {
+            "rows": 10,
+            "missing_share": 0.0,
+            "duplicate_share": 0.25,
+            "age_out_of_range": 0,
+            "quality_ok": 1,
+            "violations": [],
+        },
         "fairness": {
             "dp_gap": 0.1,
             "eo_gap": 0.2,
@@ -44,7 +53,10 @@ def test_build_registry_exports_model_drift_and_fairness_metrics():
     text = generate_latest(registry).decode("utf-8")
 
     assert 'student_dropout_model_f1{scenario="none"} 0.65' in text
+    assert 'student_dropout_model_brier_score{scenario="none"} 0.12' in text
     assert 'student_dropout_dataset_drift{scenario="none"} 1.0' in text
+    assert 'student_dropout_data_duplicate_share{scenario="none"} 0.25' in text
+    assert 'student_dropout_data_quality_ok{scenario="none"} 1.0' in text
     assert 'student_dropout_fairness_di_ratio{scenario="none"} 0.8' in text
     assert 'student_dropout_column_drift{column="Age at enrollment",scenario="none"} 1.0' in text
     assert 'student_dropout_group_selection_rate{scenario="none",sex="female"} 0.4' in text

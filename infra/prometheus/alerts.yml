@@ -54,3 +54,21 @@ groups:
         annotations:
           summary: Dataset drift detected
           description: 'scenario={{ $labels.scenario }}'
+
+      - alert: StudentDropoutLowVolume
+        expr: student_dropout_rows < 100
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: Batch size is below minimum
+          description: 'scenario={{ $labels.scenario }}, rows={{ $value }}'
+
+      - alert: StudentDropoutDataQuality
+        expr: student_dropout_data_quality_ok == 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: Data quality checks failed
+          description: 'scenario={{ $labels.scenario }}'

@@ -10,6 +10,7 @@ MODEL_METRICS = {
     "precision": ("student_dropout_model_precision", "Precision"),
     "recall": ("student_dropout_model_recall", "Recall"),
     "roc_auc": ("student_dropout_model_roc_auc", "ROC AUC"),
+    "brier_score": ("student_dropout_model_brier_score", "Brier score"),
     "accuracy": ("student_dropout_model_accuracy", "Accuracy"),
 }
 
@@ -22,6 +23,16 @@ DRIFT_METRICS = {
     "drift_share": ("student_dropout_drift_share", "Share of drifted columns"),
     "dataset_drift": ("student_dropout_dataset_drift", "Dataset drift flag"),
     "target_drift": ("student_dropout_target_drift", "Target drift flag"),
+}
+
+DATA_QUALITY_METRICS = {
+    "missing_share": ("student_dropout_data_missing_share", "Missing values share"),
+    "duplicate_share": ("student_dropout_data_duplicate_share", "Duplicate rows share"),
+    "age_out_of_range": (
+        "student_dropout_data_age_out_of_range",
+        "Rows with age outside allowed range",
+    ),
+    "quality_ok": ("student_dropout_data_quality_ok", "Data quality check flag"),
 }
 
 FAIRNESS_METRICS = {
@@ -69,6 +80,7 @@ def build_registry(scenario: str, payload: dict) -> CollectorRegistry:
     model_gauges = _make_gauges(registry, MODEL_METRICS, ["scenario"])
     batch_gauges = _make_gauges(registry, BATCH_METRICS, ["scenario"])
     drift_gauges = _make_gauges(registry, DRIFT_METRICS, ["scenario"])
+    quality_gauges = _make_gauges(registry, DATA_QUALITY_METRICS, ["scenario"])
     fairness_gauges = _make_gauges(registry, FAIRNESS_METRICS, ["scenario"])
     column_drift = Gauge(
         "student_dropout_column_drift",
@@ -86,6 +98,11 @@ def build_registry(scenario: str, payload: dict) -> CollectorRegistry:
 
     for key, gauge in drift_gauges.items():
         _set(gauge, payload[key], scenario=scenario)
+
+    quality = payload["data_quality"]
+
+    for key, gauge in quality_gauges.items():
+        _set(gauge, quality[key], scenario=scenario)
 
     fairness = payload["fairness"]
 

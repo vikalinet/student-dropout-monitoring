@@ -5,6 +5,7 @@ import json
 from catboost import CatBoostClassifier
 from sklearn.metrics import (
     accuracy_score,
+    brier_score_loss,
     confusion_matrix,
     f1_score,
     precision_score,
@@ -60,6 +61,7 @@ def train(config: dict | None = None) -> dict:
         "recall": float(recall_score(test_target, prediction, zero_division=0)),
         "f1": float(f1_score(test_target, prediction, zero_division=0)),
         "roc_auc": float(roc_auc_score(test_target, probability)),
+        "brier_score": float(brier_score_loss(test_target, probability)),
         "confusion_matrix": confusion_matrix(test_target, prediction).tolist(),
     }
 
