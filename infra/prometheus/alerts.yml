@@ -37,6 +37,15 @@ groups:
           summary: Demographic parity gap is too high
           description: 'scenario={{ $labels.scenario }}, dp_gap={{ $value }}'
 
+      - alert: StudentDropoutFairnessDIRatio
+        expr: student_dropout_fairness_di_ratio < 0.80
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: Disparate impact ratio is too low
+          description: 'scenario={{ $labels.scenario }}, di_ratio={{ $value }}'
+
       - alert: StudentDropoutDatasetDrift
         expr: student_dropout_dataset_drift == 1
         for: 1m

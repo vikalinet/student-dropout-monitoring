@@ -57,11 +57,12 @@ drift:
     - combined
 
 fairness:
-  dp_gap_warn: 0.10
+  dp_gap_warn: 0.20
   di_ratio_warn: 0.80
 
 monitoring:
   drift_share_threshold: 0.20
+  f1_warn: 0.65
   pushgateway_url: http://localhost:9091
   job_name: student_dropout_monitor
   reports_dir: reports
