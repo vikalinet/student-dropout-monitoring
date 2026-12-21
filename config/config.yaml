@@ -1,0 +1,67 @@
+dataset:
+  url: https://archive.ics.uci.edu/static/public/697/predict+students+dropout+and+academic+success.zip
+  raw_path: data/raw/student_dropout.csv
+  target_column: Target
+  positive_label: Dropout
+  sensitive_column: Gender
+  sensitive_labels:
+    0: female
+    1: male
+  age_column: Age at enrollment
+  test_size: 0.3
+  random_state: 42
+  categorical_columns:
+    - Marital status
+    - Application mode
+    - Course
+    - Daytime/evening attendance
+    - Previous qualification
+    - Nacionality
+    - Mother's qualification
+    - Father's qualification
+    - Mother's occupation
+    - Father's occupation
+    - Displaced
+    - Educational special needs
+    - Debtor
+    - Tuition fees up to date
+    - Gender
+    - Scholarship holder
+    - International
+  exclude_from_features:
+    - Gender
+
+model:
+  iterations: 600
+  depth: 6
+  learning_rate: 0.05
+  l2_leaf_reg: 3.0
+  loss_function: Logloss
+  eval_metric: F1
+  random_seed: 42
+  verbose: 100
+  early_stopping_rounds: 100
+
+drift:
+  age_shift_years: 5
+  target_positive_rate: 0.6
+  grade_deflation_column: Curricular units 2nd sem (approved)
+  grade_deflation_factor: 0.0
+  scenarios:
+    - none
+    - age_shift
+    - prior_shift
+    - grade_deflation
+    - combined
+
+fairness:
+  threshold: 0.5
+  dp_gap_warn: 0.10
+  di_ratio_warn: 0.80
+
+monitoring:
+  drift_share_threshold: 0.20
+  pushgateway_url: http://localhost:9091
+  job_name: student_dropout_monitor
+  reports_dir: reports
+  models_dir: models
