@@ -15,6 +15,8 @@
   `webhook`.
 - `screenshots/evidently_report.png` — начало HTML-отчёта Evidently для
   `prior_shift` (dataset drift 50%, 19 из 38 колонок).
+- `screenshots/evidently_age_shift.png` — отчёт Evidently для `age_shift`:
+  5 из 38 колонок с дрифтом, в том числе `Age at enrollment`.
 
 ## Примеры отчётов и метрик
 
