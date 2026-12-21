@@ -1,0 +1,47 @@
+groups:
+  - name: student-dropout
+    rules:
+      - alert: StudentDropoutModelF1Low
+        expr: student_dropout_model_f1 < 0.65
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: Student dropout F1 is below threshold
+          description: 'scenario={{ $labels.scenario }}, f1={{ $value }}'
+
+      - alert: StudentDropoutAgeDrift
+        expr: student_dropout_column_drift{column="Age at enrollment"} == 1
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: Age drift detected
+          description: 'scenario={{ $labels.scenario }}'
+
+      - alert: StudentDropoutTargetDrift
+        expr: student_dropout_target_drift == 1
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: Target drift detected
+          description: 'scenario={{ $labels.scenario }}'
+
+      - alert: StudentDropoutFairnessGap
+        expr: student_dropout_fairness_dp_gap > 0.20
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: Demographic parity gap is too high
+          description: 'scenario={{ $labels.scenario }}, dp_gap={{ $value }}'
+
+      - alert: StudentDropoutDatasetDrift
+        expr: student_dropout_dataset_drift == 1
+        for: 1m
+        labels:
+          severity: info
+        annotations:
+          summary: Dataset drift detected
+          description: 'scenario={{ $labels.scenario }}'
