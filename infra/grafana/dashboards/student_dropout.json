@@ -16,7 +16,7 @@
       "fieldConfig": {
         "defaults": {
           "color": {
-            "mode": "palette-classic"
+            "mode": "thresholds"
           },
           "custom": {
             "axisCenteredZero": false,
@@ -84,7 +84,8 @@
           "sort": "none"
         },
         "xTickLabelRotation": 0,
-        "xTickLabelSpacing": 0
+        "xTickLabelSpacing": 0,
+        "xField": "scenario"
       },
       "targets": [
         {
@@ -101,7 +102,27 @@
         }
       ],
       "title": "F1 score by scenario (warn below 0.65)",
-      "type": "barchart"
+      "type": "barchart",
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "mode": "columns"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "job": true,
+              "__name__": true
+            },
+            "indexByName": {},
+            "renameByName": {}
+          }
+        }
+      ]
     },
     {
       "datasource": {
@@ -111,7 +132,7 @@
       "fieldConfig": {
         "defaults": {
           "color": {
-            "mode": "palette-classic"
+            "mode": "thresholds"
           },
           "custom": {
             "axisCenteredZero": false,
@@ -179,7 +200,8 @@
           "sort": "none"
         },
         "xTickLabelRotation": 0,
-        "xTickLabelSpacing": 0
+        "xTickLabelSpacing": 0,
+        "xField": "scenario"
       },
       "targets": [
         {
@@ -196,7 +218,27 @@
         }
       ],
       "title": "Drift share by scenario (warn at 0.20)",
-      "type": "barchart"
+      "type": "barchart",
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "mode": "columns"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "job": true,
+              "__name__": true
+            },
+            "indexByName": {},
+            "renameByName": {}
+          }
+        }
+      ]
     },
     {
       "datasource": {
@@ -206,7 +248,7 @@
       "fieldConfig": {
         "defaults": {
           "color": {
-            "mode": "palette-classic"
+            "mode": "thresholds"
           },
           "custom": {
             "axisCenteredZero": false,
@@ -274,7 +316,8 @@
           "sort": "none"
         },
         "xTickLabelRotation": 0,
-        "xTickLabelSpacing": 0
+        "xTickLabelSpacing": 0,
+        "xField": "scenario"
       },
       "targets": [
         {
@@ -291,7 +334,27 @@
         }
       ],
       "title": "Demographic parity gap by scenario (warn above 0.20)",
-      "type": "barchart"
+      "type": "barchart",
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "mode": "columns"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "job": true,
+              "__name__": true
+            },
+            "indexByName": {},
+            "renameByName": {}
+          }
+        }
+      ]
     },
     {
       "datasource": {
@@ -365,7 +428,8 @@
           "sort": "none"
         },
         "xTickLabelRotation": 0,
-        "xTickLabelSpacing": 0
+        "xTickLabelSpacing": 0,
+        "xField": "group"
       },
       "targets": [
         {
@@ -373,7 +437,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "student_dropout_group_selection_rate",
+          "expr": "label_join(student_dropout_group_selection_rate, \"group\", \" / \", \"sex\", \"scenario\")",
           "format": "table",
           "instant": true,
           "legendFormat": "{{sex}} / {{scenario}}",
@@ -382,7 +446,29 @@
         }
       ],
       "title": "Selection rate by sex and scenario",
-      "type": "barchart"
+      "type": "barchart",
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "mode": "columns"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "job": true,
+              "__name__": true,
+              "sex": true,
+              "scenario": true
+            },
+            "indexByName": {},
+            "renameByName": {}
+          }
+        }
+      ]
     }
   ],
   "refresh": "30s",
