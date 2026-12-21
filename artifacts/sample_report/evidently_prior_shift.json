@@ -1,0 +1,587 @@
+{
+  "metrics": [
+    {
+      "id": "15e89f895b482f9b84ba7274ed18a106",
+      "metric_name": "DriftedColumnsCount(drift_share=0.5)",
+      "config": {
+        "type": "evidently:metric_v2:DriftedColumnsCount",
+        "drift_share": 0.5
+      },
+      "value": {
+        "count": 19.0,
+        "share": 0.5
+      }
+    },
+    {
+      "id": "a260993a5bfb539023fad8b04c971395",
+      "metric_name": "ValueDrift(column=Application mode,method=K-S p_value,threshold=0.05)",
+      "config": {
+        "type": "evidently:metric_v2:ValueDrift",
+        "column": "Application mode",
+        "method": "K-S p_value",
+        "threshold": 0.05
+      },
+      "value": 0.000238725902830465
+    },
+    {
+      "id": "a35d8b5a33a55397b5677da3c43a4f66",
+      "metric_name": "ValueDrift(column=Course,method=K-S p_value,threshold=0.05)",
+      "config": {
+        "type": "evidently:metric_v2:ValueDrift",
+        "column": "Course",
+        "method": "K-S p_value",
+        "threshold": 0.05
+      },
+      "value": 0.07946262372736561
+    },
+    {
+      "id": "94f352f806b7b54bc1414a0445868b75",
+      "metric_name": "ValueDrift(column=Previous qualification,method=K-S p_value,threshold=0.05)",
+      "config": {
+        "type": "evidently:metric_v2:ValueDrift",
+        "column": "Previous qualification",
+        "method": "K-S p_value",
+        "threshold": 0.05
+      },
+      "value": 0.30165110572032267
+    },
+    {
+      "id": "cad561d56345b1068e40a0dc0cf8f3f4",
+      "metric_name": "ValueDrift(column=Previous qualification (grade),method=K-S p_value,threshold=0.05)",
+      "config": {
+        "type": "evidently:metric_v2:ValueDrift",
+        "column": "Previous qualification (grade)",
+        "method": "K-S p_value",
+        "threshold": 0.05
+      },
+      "value": 0.03300160450466059
+    },
+    {
+      "id": "099f729b5ce3a42c65b96025d63a1fe7",
+      "metric_name": "ValueDrift(column=Nacionality,method=K-S p_value,threshold=0.05)",
+      "config": {
+        "type": "evidently:metric_v2:ValueDrift",
+        "column": "Nacionality",
+        "method": "K-S p_value",
+        "threshold": 0.05
+      },
+      "value": 0.9998026162286533
+    },
+    {
+      "id": "4f64f4594567a574507ab70958836643",
+      "metric_name": "ValueDrift(column=Mother's qualification,method=K-S p_value,threshold=0.05)",
+      "config": {
+        "type": "evidently:metric_v2:ValueDrift",
+        "column": "Mother's qualification",
+        "method": "K-S p_value",
+        "threshold": 0.05
+      },
+      "value": 0.7227314322125735
+    },
+    {
+      "id": "7a7490ae673326857e5e86c34967b856",
+      "metric_name": "ValueDrift(column=Father's qualification,method=K-S p_value,threshold=0.05)",
+      "config": {
+        "type": "evidently:metric_v2:ValueDrift",
+        "column": "Father's qualification",
+        "method": "K-S p_value",
+        "threshold": 0.05
+      },
+      "value": 0.992864823755762
+    },
+    {
+      "id": "91517a0c015547a4d4e26b571cc6479f",
+      "metric_name": "ValueDrift(column=Mother's occupation,method=K-S p_value,threshold=0.05)",
+      "config": {
+        "type": "evidently:metric_v2:ValueDrift",
+        "column": "Mother's occupation",
+        "method": "K-S p_value",
+        "threshold": 0.05
+      },
+      "value": 0.9995791579656711
+    },
+    {
+      "id": "be221ebc3c9f0beb87ab8d70d60f5a6f",
+      "metric_name": "ValueDrift(column=Father's occupation,method=K-S p_value,threshold=0.05)",
+      "config": {
+        "type": "evidently:metric_v2:ValueDrift",
+        "column": "Father's occupation",
+        "method": "K-S p_value",
+        "threshold": 0.05
+      },
+      "value": 0.5581118263775606
+    },
+    {
+      "id": "ae916152afeb889076ca8714bc8d2f62",
+      "metric_name": "ValueDrift(column=Admission grade,method=K-S p_value,threshold=0.05)",
+      "config": {
+        "type": "evidently:metric_v2:ValueDrift",
+        "column": "Admission grade",
+        "method": "K-S p_value",
+        "threshold": 0.05
+      },
+      "value": 0.011885936370678932
+    },
+    {
+      "id": "5177e604654d55b0c71c7ec6af48d6d0",
+      "metric_name": "ValueDrift(column=Age at enrollment,method=K-S p_value,threshold=0.05)",
+      "config": {
+        "type": "evidently:metric_v2:ValueDrift",
+        "column": "Age at enrollment",
+        "method": "K-S p_value",
+        "threshold": 0.05
+      },
+      "value": 2.252020014884942e-10
+    },
+    {
+      "id": "de2d6e41b2f456ffc7bbcc9ba2b1fc12",
+      "metric_name": "ValueDrift(column=Curricular units 1st sem (credited),method=K-S p_value,threshold=0.05)",
+      "config": {
+        "type": "evidently:metric_v2:ValueDrift",
+        "column": "Curricular units 1st sem (credited)",
+        "method": "K-S p_value",
+        "threshold": 0.05
+      },
+      "value": 0.9999999999999991
+    },
+    {
+      "id": "ed9589c8008db8b9f1f075191b73046f",
+      "metric_name": "ValueDrift(column=Curricular units 1st sem (enrolled),method=K-S p_value,threshold=0.05)",
+      "config": {
+        "type": "evidently:metric_v2:ValueDrift",
+        "column": "Curricular units 1st sem (enrolled)",
+        "method": "K-S p_value",
+        "threshold": 0.05
+      },
+      "value": 0.291382992373703
+    },
+    {
+      "id": "7d1595d0e11f0a8e93fa7dc2173e1bd9",
+      "metric_name": "ValueDrift(column=Curricular units 1st sem (evaluations),method=K-S p_value,threshold=0.05)",
+      "config": {
+        "type": "evidently:metric_v2:ValueDrift",
+        "column": "Curricular units 1st sem (evaluations)",
+        "method": "K-S p_value",
+        "threshold": 0.05
+      },
+      "value": 0.0007507728706898845
+    },
+    {
+      "id": "32700696e432e5cff92abd1d76fcd521",
+      "metric_name": "ValueDrift(column=Curricular units 1st sem (approved),method=K-S p_value,threshold=0.05)",
+      "config": {
+        "type": "evidently:metric_v2:ValueDrift",
+        "column": "Curricular units 1st sem (approved)",
+        "method": "K-S p_value",
+        "threshold": 0.05
+      },
+      "value": 1.0855720386852517e-11
+    },
+    {
+      "id": "3c743d0c5e96108e4b1b3ea3f85a087f",
+      "metric_name": "ValueDrift(column=Curricular units 1st sem (grade),method=K-S p_value,threshold=0.05)",
+      "config": {
+        "type": "evidently:metric_v2:ValueDrift",
+        "column": "Curricular units 1st sem (grade)",
+        "method": "K-S p_value",
+        "threshold": 0.05
+      },
+      "value": 3.848915527013484e-11
+    },
+    {
+      "id": "e0415435c7b6b2f2c7e400d845fd1d2c",
+      "metric_name": "ValueDrift(column=Curricular units 2nd sem (credited),method=K-S p_value,threshold=0.05)",
+      "config": {
+        "type": "evidently:metric_v2:ValueDrift",
+        "column": "Curricular units 2nd sem (credited)",
+        "method": "K-S p_value",
+        "threshold": 0.05
+      },
+      "value": 0.9999728445121309
+    },
+    {
+      "id": "58462ce718856179554550e3ddc877ce",
+      "metric_name": "ValueDrift(column=Curricular units 2nd sem (enrolled),method=K-S p_value,threshold=0.05)",
+      "config": {
+        "type": "evidently:metric_v2:ValueDrift",
+        "column": "Curricular units 2nd sem (enrolled)",
+        "method": "K-S p_value",
+        "threshold": 0.05
+      },
+      "value": 0.1004648363292832
+    },
+    {
+      "id": "ff5fae03d32997e15883693fa947f257",
+      "metric_name": "ValueDrift(column=Curricular units 2nd sem (evaluations),method=K-S p_value,threshold=0.05)",
+      "config": {
+        "type": "evidently:metric_v2:ValueDrift",
+        "column": "Curricular units 2nd sem (evaluations)",
+        "method": "K-S p_value",
+        "threshold": 0.05
+      },
+      "value": 0.0049034222327191445
+    },
+    {
+      "id": "138b9cce1514e09c628d280d6bd65bb7",
+      "metric_name": "ValueDrift(column=Curricular units 2nd sem (approved),method=K-S p_value,threshold=0.05)",
+      "config": {
+        "type": "evidently:metric_v2:ValueDrift",
+        "column": "Curricular units 2nd sem (approved)",
+        "method": "K-S p_value",
+        "threshold": 0.05
+      },
+      "value": 1.7932830185411104e-14
+    },
+    {
+      "id": "411ffb5f9abce6ae6d2b2c49396eb777",
+      "metric_name": "ValueDrift(column=Curricular units 2nd sem (grade),method=K-S p_value,threshold=0.05)",
+      "config": {
+        "type": "evidently:metric_v2:ValueDrift",
+        "column": "Curricular units 2nd sem (grade)",
+        "method": "K-S p_value",
+        "threshold": 0.05
+      },
+      "value": 3.4163746404245227e-12
+    },
+    {
+      "id": "f4c20a8c48bec3caf9fe1513eeeb7fa8",
+      "metric_name": "ValueDrift(column=Unemployment rate,method=K-S p_value,threshold=0.05)",
+      "config": {
+        "type": "evidently:metric_v2:ValueDrift",
+        "column": "Unemployment rate",
+        "method": "K-S p_value",
+        "threshold": 0.05
+      },
+      "value": 0.726983639377861
+    },
+    {
+      "id": "a96ce975a8faa5255dec27193d38f8f8",
+      "metric_name": "ValueDrift(column=Inflation rate,method=K-S p_value,threshold=0.05)",
+      "config": {
+        "type": "evidently:metric_v2:ValueDrift",
+        "column": "Inflation rate",
+        "method": "K-S p_value",
+        "threshold": 0.05
+      },
+      "value": 0.9103173716563177
+    },
+    {
+      "id": "9077d2ec54be802b4f2e12face1fac9e",
+      "metric_name": "ValueDrift(column=GDP,method=K-S p_value,threshold=0.05)",
+      "config": {
+        "type": "evidently:metric_v2:ValueDrift",
+        "column": "GDP",
+        "method": "K-S p_value",
+        "threshold": 0.05
+      },
+      "value": 0.9825211361565004
+    },
+    {
+      "id": "c524a7b3584e1058f2c6ee88419ec38f",
+      "metric_name": "ValueDrift(column=probability,method=K-S p_value,threshold=0.05)",
+      "config": {
+        "type": "evidently:metric_v2:ValueDrift",
+        "column": "probability",
+        "method": "K-S p_value",
+        "threshold": 0.05
+      },
+      "value": 7.51214225782781e-18
+    },
+    {
+      "id": "188eab0992f9d0da36184f6671f10f87",
+      "metric_name": "ValueDrift(column=Marital status,method=chi-square p_value,threshold=0.05)",
+      "config": {
+        "type": "evidently:metric_v2:ValueDrift",
+        "column": "Marital status",
+        "method": "chi-square p_value",
+        "threshold": 0.05
+      },
+      "value": 0.0
+    },
+    {
+      "id": "8201f26bb97b0888c015ed9ecec9cbf3",
+      "metric_name": "ValueDrift(column=Application order,method=chi-square p_value,threshold=0.05)",
+      "config": {
+        "type": "evidently:metric_v2:ValueDrift",
+        "column": "Application order",
+        "method": "chi-square p_value",
+        "threshold": 0.05
+      },
+      "value": 4.017964598636897e-07
+    },
+    {
+      "id": "2d495d0ca150a85d9912ae828908bb25",
+      "metric_name": "ValueDrift(column=Daytime/evening attendance,method=Z-test p_value,threshold=0.05)",
+      "config": {
+        "type": "evidently:metric_v2:ValueDrift",
+        "column": "Daytime/evening attendance",
+        "method": "Z-test p_value",
+        "threshold": 0.05
+      },
+      "value": 0.5207811554531647
+    },
+    {
+      "id": "b34f5a8d32e2df59f649a94491652d19",
+      "metric_name": "ValueDrift(column=Displaced,method=Z-test p_value,threshold=0.05)",
+      "config": {
+        "type": "evidently:metric_v2:ValueDrift",
+        "column": "Displaced",
+        "method": "Z-test p_value",
+        "threshold": 0.05
+      },
+      "value": 0.15201853048574576
+    },
+    {
+      "id": "305be7f8f0fc56d7056f2d82abd29f37",
+      "metric_name": "ValueDrift(column=Educational special needs,method=Z-test p_value,threshold=0.05)",
+      "config": {
+        "type": "evidently:metric_v2:ValueDrift",
+        "column": "Educational special needs",
+        "method": "Z-test p_value",
+        "threshold": 0.05
+      },
+      "value": 0.47439755804444594
+    },
+    {
+      "id": "74cfa01cbe67835b0f0aa48a54287300",
+      "metric_name": "ValueDrift(column=Debtor,method=Z-test p_value,threshold=0.05)",
+      "config": {
+        "type": "evidently:metric_v2:ValueDrift",
+        "column": "Debtor",
+        "method": "Z-test p_value",
+        "threshold": 0.05
+      },
+      "value": 0.2852993775658583
+    },
+    {
+      "id": "948b375bb90f6ac84d50a2e2fac04820",
+      "metric_name": "ValueDrift(column=Tuition fees up to date,method=Z-test p_value,threshold=0.05)",
+      "config": {
+        "type": "evidently:metric_v2:ValueDrift",
+        "column": "Tuition fees up to date",
+        "method": "Z-test p_value",
+        "threshold": 0.05
+      },
+      "value": 8.673882039289538e-06
+    },
+    {
+      "id": "eb7b86261de6e2ef20f66238d9704aba",
+      "metric_name": "ValueDrift(column=Scholarship holder,method=Z-test p_value,threshold=0.05)",
+      "config": {
+        "type": "evidently:metric_v2:ValueDrift",
+        "column": "Scholarship holder",
+        "method": "Z-test p_value",
+        "threshold": 0.05
+      },
+      "value": 2.7675412676453348e-05
+    },
+    {
+      "id": "55431ef2e49e995476ab8972993df7b5",
+      "metric_name": "ValueDrift(column=International,method=Z-test p_value,threshold=0.05)",
+      "config": {
+        "type": "evidently:metric_v2:ValueDrift",
+        "column": "International",
+        "method": "Z-test p_value",
+        "threshold": 0.05
+      },
+      "value": 0.1426429083768197
+    },
+    {
+      "id": "05b4d30e5beeec7638e0240794581b2f",
+      "metric_name": "ValueDrift(column=Curricular units 1st sem (without evaluations),method=chi-square p_value,threshold=0.05)",
+      "config": {
+        "type": "evidently:metric_v2:ValueDrift",
+        "column": "Curricular units 1st sem (without evaluations)",
+        "method": "chi-square p_value",
+        "threshold": 0.05
+      },
+      "value": 0.0
+    },
+    {
+      "id": "97e3af82bfc2b191194edf1fda857c7d",
+      "metric_name": "ValueDrift(column=Curricular units 2nd sem (without evaluations),method=chi-square p_value,threshold=0.05)",
+      "config": {
+        "type": "evidently:metric_v2:ValueDrift",
+        "column": "Curricular units 2nd sem (without evaluations)",
+        "method": "chi-square p_value",
+        "threshold": 0.05
+      },
+      "value": 0.004803994222409255
+    },
+    {
+      "id": "67339c5bf650af8ad00b08cbc7d1cb0a",
+      "metric_name": "ValueDrift(column=target,method=Z-test p_value,threshold=0.05)",
+      "config": {
+        "type": "evidently:metric_v2:ValueDrift",
+        "column": "target",
+        "method": "Z-test p_value",
+        "threshold": 0.05
+      },
+      "value": 0.0
+    },
+    {
+      "id": "bfc6e8246d39abff41fc2e002575d9a3",
+      "metric_name": "ValueDrift(column=prediction,method=Z-test p_value,threshold=0.05)",
+      "config": {
+        "type": "evidently:metric_v2:ValueDrift",
+        "column": "prediction",
+        "method": "Z-test p_value",
+        "threshold": 0.05
+      },
+      "value": 2.220446049250313e-16
+    },
+    {
+      "id": "e4f2ea2dab7ab3a65b16ef5124d02db4",
+      "metric_name": "Accuracy(classification_name=default)",
+      "config": {
+        "type": "evidently:metric_v2:Accuracy",
+        "classification_name": "default"
+      },
+      "value": 0.8343373493975904
+    },
+    {
+      "id": "3c2d79a01c4f6539c105bc7dff803faa",
+      "metric_name": "Precision(classification_name=default,conf_matrix=True,pr_curve=False,pr_table=False)",
+      "config": {
+        "type": "evidently:metric_v2:Precision",
+        "classification_name": "default",
+        "conf_matrix": true,
+        "pr_curve": false,
+        "pr_table": false
+      },
+      "value": 0.9500780031201248
+    },
+    {
+      "id": "11c1894b301e560af740a01ee9739c2a",
+      "metric_name": "Recall(classification_name=default,conf_matrix=True,pr_curve=False,pr_table=False)",
+      "config": {
+        "type": "evidently:metric_v2:Recall",
+        "classification_name": "default",
+        "conf_matrix": true,
+        "pr_curve": false,
+        "pr_table": false
+      },
+      "value": 0.7641154328732748
+    },
+    {
+      "id": "2df7cb543daa4f42d1d5cdad5bb551ae",
+      "metric_name": "F1Score(classification_name=default,conf_matrix=True)",
+      "config": {
+        "type": "evidently:metric_v2:F1Score",
+        "classification_name": "default",
+        "conf_matrix": true
+      },
+      "value": 0.847009735744089
+    },
+    {
+      "id": "836d15857ce444b246783aad42a94779",
+      "metric_name": "RocAuc(classification_name=default,roc_curve=True,pr_table=False)",
+      "config": {
+        "type": "evidently:metric_v2:RocAuc",
+        "classification_name": "default",
+        "roc_curve": true,
+        "pr_table": false
+      },
+      "value": 0.9171989121162929
+    },
+    {
+      "id": "275d2d67f1d9d892b74d8d9bdc07c233",
+      "metric_name": "LogLoss(classification_name=default,pr_table=False)",
+      "config": {
+        "type": "evidently:metric_v2:LogLoss",
+        "classification_name": "default",
+        "pr_table": false
+      },
+      "value": 0.48258010411602853
+    },
+    {
+      "id": "aede79b5b66270f86918a2111b694162",
+      "metric_name": "TPR(classification_name=default,pr_table=False)",
+      "config": {
+        "type": "evidently:metric_v2:TPR",
+        "classification_name": "default",
+        "pr_table": false
+      },
+      "value": 0.7641154328732748
+    },
+    {
+      "id": "48b057cb0301dad5740a4a1a25050ffe",
+      "metric_name": "TNR(classification_name=default,pr_table=False)",
+      "config": {
+        "type": "evidently:metric_v2:TNR",
+        "classification_name": "default",
+        "pr_table": false
+      },
+      "value": 0.9397363465160076
+    },
+    {
+      "id": "2e6d045688c97855c5661e6a8f6bd2e5",
+      "metric_name": "FPR(classification_name=default,pr_table=False)",
+      "config": {
+        "type": "evidently:metric_v2:FPR",
+        "classification_name": "default",
+        "pr_table": false
+      },
+      "value": 0.060263653483992465
+    },
+    {
+      "id": "d183f8fb51722080c04c08958a4579ff",
+      "metric_name": "FNR(classification_name=default,pr_table=False)",
+      "config": {
+        "type": "evidently:metric_v2:FNR",
+        "classification_name": "default",
+        "pr_table": false
+      },
+      "value": 0.23588456712672523
+    },
+    {
+      "id": "960da7cc5ae6dfee13853a0b222466ca",
+      "metric_name": "F1ByLabel(classification_name=default)",
+      "config": {
+        "type": "evidently:metric_v2:F1ByLabel",
+        "classification_name": "default"
+      },
+      "value": {
+        "0": 0.819376026272578,
+        "1": 0.847009735744089
+      }
+    },
+    {
+      "id": "57f465d9f518c33f7672e42e807a1737",
+      "metric_name": "PrecisionByLabel(classification_name=default)",
+      "config": {
+        "type": "evidently:metric_v2:PrecisionByLabel",
+        "classification_name": "default"
+      },
+      "value": {
+        "0": 0.7263464337700145,
+        "1": 0.9500780031201248
+      }
+    },
+    {
+      "id": "66b666a06110f2e57883b2a7365fcf45",
+      "metric_name": "RecallByLabel(classification_name=default)",
+      "config": {
+        "type": "evidently:metric_v2:RecallByLabel",
+        "classification_name": "default"
+      },
+      "value": {
+        "0": 0.9397363465160076,
+        "1": 0.7641154328732748
+      }
+    },
+    {
+      "id": "c1d27bd176ffbcc8c6b5871f2d88e6e6",
+      "metric_name": "RocAucByLabel(classification_name=default)",
+      "config": {
+        "type": "evidently:metric_v2:RocAucByLabel",
+        "classification_name": "default"
+      },
+      "value": {
+        "0": 0.9171989121162929,
+        "1": 0.917198912116293
+      }
+    }
+  ],
+  "tests": []
+}

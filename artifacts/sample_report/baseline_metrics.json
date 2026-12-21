@@ -1,0 +1,24 @@
+{
+  "n_train": 2433,
+  "n_validation": 663,
+  "n_test": 1328,
+  "positive_rate_train": 0.3210028771064529,
+  "positive_rate_validation": 0.3212669683257919,
+  "positive_rate_test": 0.32153614457831325,
+  "threshold": 0.5,
+  "accuracy": 0.8765060240963856,
+  "precision": 0.8397932816537468,
+  "recall": 0.7611241217798594,
+  "f1": 0.7985257985257985,
+  "roc_auc": 0.9129408645611043,
+  "confusion_matrix": [
+    [
+      839,
+      62
+    ],
+    [
+      102,
+      325
+    ]
+  ]
+}
