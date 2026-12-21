@@ -42,6 +42,41 @@ FAIRNESS_METRICS = {
     "di_ratio": ("student_dropout_fairness_di_ratio", "Disparate impact ratio"),
 }
 
+FAIRNESS_CI_METRICS = {
+    "dp_gap_ci_low": (
+        "student_dropout_fairness_dp_gap_ci_low",
+        "Demographic parity gap CI lower bound",
+    ),
+    "dp_gap_ci_high": (
+        "student_dropout_fairness_dp_gap_ci_high",
+        "Demographic parity gap CI upper bound",
+    ),
+    "eo_gap_ci_low": (
+        "student_dropout_fairness_eo_gap_ci_low",
+        "Equal opportunity gap CI lower bound",
+    ),
+    "eo_gap_ci_high": (
+        "student_dropout_fairness_eo_gap_ci_high",
+        "Equal opportunity gap CI upper bound",
+    ),
+    "fpr_gap_ci_low": (
+        "student_dropout_fairness_fpr_gap_ci_low",
+        "FPR gap CI lower bound",
+    ),
+    "fpr_gap_ci_high": (
+        "student_dropout_fairness_fpr_gap_ci_high",
+        "FPR gap CI upper bound",
+    ),
+    "di_ratio_ci_low": (
+        "student_dropout_fairness_di_ratio_ci_low",
+        "Disparate impact ratio CI lower bound",
+    ),
+    "di_ratio_ci_high": (
+        "student_dropout_fairness_di_ratio_ci_high",
+        "Disparate impact ratio CI upper bound",
+    ),
+}
+
 GROUP_METRICS = {
     "selection_rate": ("student_dropout_group_selection_rate", "Selection rate by sex"),
     "tpr": ("student_dropout_group_tpr", "TPR by sex"),
@@ -82,6 +117,7 @@ def build_registry(scenario: str, payload: dict) -> CollectorRegistry:
     drift_gauges = _make_gauges(registry, DRIFT_METRICS, ["scenario"])
     quality_gauges = _make_gauges(registry, DATA_QUALITY_METRICS, ["scenario"])
     fairness_gauges = _make_gauges(registry, FAIRNESS_METRICS, ["scenario"])
+    fairness_ci_gauges = _make_gauges(registry, FAIRNESS_CI_METRICS, ["scenario"])
     column_drift = Gauge(
         "student_dropout_column_drift",
         "Column drift flag",
@@ -108,6 +144,9 @@ def build_registry(scenario: str, payload: dict) -> CollectorRegistry:
 
     for key, gauge in fairness_gauges.items():
         _set(gauge, fairness[key], scenario=scenario)
+
+    for key, gauge in fairness_ci_gauges.items():
+        _set(gauge, fairness.get(key), scenario=scenario)
 
     for column, value in payload["column_drift"].items():
         _set(column_drift, value, scenario=scenario, column=column)

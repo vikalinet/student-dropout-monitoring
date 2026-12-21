@@ -10,6 +10,15 @@ groups:
           summary: Student dropout F1 is below threshold
           description: 'scenario={{ $labels.scenario }}, f1={{ $value }}'
 
+      - alert: StudentDropoutBrierHigh
+        expr: student_dropout_model_brier_score > @@BRIER_WARN@@
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: Brier score is too high
+          description: 'scenario={{ $labels.scenario }}, brier_score={{ $value }}'
+
       - alert: StudentDropoutAgeDrift
         expr: student_dropout_column_drift{column="Age at enrollment"} == 1
         for: 1m

@@ -17,6 +17,7 @@ def render_alert_rules(config: dict) -> str:
 
     return (
         template.replace("@@F1_WARN@@", _format_float(config["monitoring"]["f1_warn"]))
+        .replace("@@BRIER_WARN@@", _format_float(config["monitoring"]["brier_warn"]))
         .replace("@@DP_GAP_WARN@@", _format_float(config["fairness"]["dp_gap_warn"]))
         .replace("@@DI_RATIO_WARN@@", _format_float(config["fairness"]["di_ratio_warn"]))
         .replace("@@MIN_ROWS@@", str(int(config["data_quality"]["min_rows"])))

@@ -48,8 +48,8 @@ def make_current(
         current[age_column] = current[age_column] + config["drift"]["age_shift_years"]
 
     if scenario == "grades_missing":
-        column = config["drift"]["grades_column"]
-        current[column] = float(config["drift"]["grades_missing_value"])
+        for column in config["drift"]["grades_columns"]:
+            current[column] = float(config["drift"]["grades_missing_value"])
 
     if scenario in {"prior_shift", "combined"}:
         current = _resample_prior(

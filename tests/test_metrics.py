@@ -32,6 +32,14 @@ def sample_payload() -> dict:
             "eo_gap": 0.2,
             "fpr_gap": 0.3,
             "di_ratio": 0.8,
+            "dp_gap_ci_low": 0.05,
+            "dp_gap_ci_high": 0.15,
+            "eo_gap_ci_low": 0.1,
+            "eo_gap_ci_high": 0.3,
+            "fpr_gap_ci_low": 0.2,
+            "fpr_gap_ci_high": 0.4,
+            "di_ratio_ci_low": 0.7,
+            "di_ratio_ci_high": 0.9,
             "groups": [
                 {
                     "sex": "female",
@@ -58,6 +66,10 @@ def test_build_registry_exports_model_drift_and_fairness_metrics():
     assert 'student_dropout_data_duplicate_share{scenario="none"} 0.25' in text
     assert 'student_dropout_data_quality_ok{scenario="none"} 1.0' in text
     assert 'student_dropout_fairness_di_ratio{scenario="none"} 0.8' in text
+    assert 'student_dropout_fairness_dp_gap_ci_low{scenario="none"} 0.05' in text
+    assert 'student_dropout_fairness_dp_gap_ci_high{scenario="none"} 0.15' in text
+    assert 'student_dropout_fairness_di_ratio_ci_low{scenario="none"} 0.7' in text
+    assert 'student_dropout_fairness_di_ratio_ci_high{scenario="none"} 0.9' in text
     assert 'student_dropout_column_drift{column="Age at enrollment",scenario="none"} 1.0' in text
     assert 'student_dropout_group_selection_rate{scenario="none",sex="female"} 0.4' in text
 

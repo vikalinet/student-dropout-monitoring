@@ -77,6 +77,9 @@ def run_scenario(
         current["dropout"],
         current["prediction"],
         current["sex"],
+        bootstrap_samples=int(config["fairness"].get("bootstrap_samples", 0)),
+        confidence=float(config["fairness"].get("bootstrap_confidence", 0.95)),
+        seed=int(config["fairness"].get("bootstrap_seed", 42)),
     )
 
     payload = {

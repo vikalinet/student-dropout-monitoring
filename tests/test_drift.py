@@ -10,7 +10,7 @@ CONFIG = {
     "drift": {
         "age_shift_years": REAL_CONFIG["drift"]["age_shift_years"],
         "target_positive_rate": REAL_CONFIG["drift"]["target_positive_rate"],
-        "grades_column": REAL_CONFIG["drift"]["grades_column"],
+        "grades_columns": REAL_CONFIG["drift"]["grades_columns"],
         "grades_missing_value": REAL_CONFIG["drift"]["grades_missing_value"],
     },
 }
@@ -48,6 +48,7 @@ def test_grades_missing():
     frame = pd.DataFrame(
         {
             "Age at enrollment": [20, 30],
+            "Curricular units 1st sem (approved)": [3, 5],
             "Curricular units 2nd sem (approved)": [4, 6],
             "dropout": [0, 1],
         }
@@ -55,6 +56,7 @@ def test_grades_missing():
 
     result = make_current(frame, "grades_missing", CONFIG)
 
+    assert result["Curricular units 1st sem (approved)"].tolist() == [0, 0]
     assert result["Curricular units 2nd sem (approved)"].tolist() == [0, 0]
 
 
