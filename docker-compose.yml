@@ -27,6 +27,18 @@ services:
       - ./infra/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
     ports:
       - "9093:9093"
+    depends_on:
+      - alert-sink
+
+  alert-sink:
+    image: python:3.12-alpine
+    command:
+      - python
+      - /app/server.py
+    volumes:
+      - ./infra/alert-sink/server.py:/app/server.py:ro
+    ports:
+      - "8080:8080"
 
   grafana:
     image: grafana/grafana:12.1.0

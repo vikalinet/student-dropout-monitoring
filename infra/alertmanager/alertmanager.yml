@@ -1,5 +1,5 @@
 route:
-  receiver: default
+  receiver: webhook
   group_by:
     - alertname
     - scenario
@@ -8,4 +8,7 @@ route:
   repeat_interval: 1h
 
 receivers:
-  - name: default
+  - name: webhook
+    webhook_configs:
+      - url: http://alert-sink:8080/alerts
+        send_resolved: true
