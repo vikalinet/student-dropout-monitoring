@@ -70,7 +70,7 @@ def run_scenario(
     drift = parse_report(result)
     # Подстраховка: заметный сдвиг доли таргета тоже считаем дрифтом.
     target_delta = abs(float(current["dropout"].mean()) - float(reference["dropout"].mean()))
-    
+
     if target_delta > 0.05:
         drift["target_drift"] = 1
 
@@ -128,7 +128,7 @@ def main() -> None:
     scenarios = config["drift"]["scenarios"] if args.scenario == "all" else [args.scenario]
 
     results = []
-    
+
     for scenario in scenarios:
         results.append(
             run_scenario(
@@ -146,7 +146,7 @@ def main() -> None:
 
     for result in results:
         age_drift = result["column_drift"].get(config["dataset"]["age_column"], 0)
-        
+
         print(
             f"{result['scenario']:12} "
             f"{result['f1']:6.3f} "

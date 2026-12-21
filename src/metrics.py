@@ -87,7 +87,7 @@ def publish(scenario: str, payload: dict, config: dict, push: bool = True) -> No
         _set(gauge, payload[key], scenario=scenario)
 
     fairness = payload["fairness"]
-    
+
     for key, gauge in fairness_gauges.items():
         _set(gauge, fairness[key], scenario=scenario)
 
