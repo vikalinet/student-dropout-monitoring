@@ -1,0 +1,33 @@
+[project]
+name = "student-dropout-monitoring"
+version = "0.1.0"
+description = "ML monitoring for student dropout prediction"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "catboost==1.2.10",
+    "evidently==0.7.23",
+    "pandas>=2.2,<3",
+    "numpy>=1.26,<3",
+    "scikit-learn>=1.5,<2",
+    "prometheus-client>=0.21,<1",
+    "PyYAML>=6,<7",
+]
+
+[tool.poetry]
+package-mode = false
+
+[tool.poetry.group.dev.dependencies]
+pytest = ">=8,<9"
+ruff = "0.17.8"
+pre-commit = "4.7.0"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
