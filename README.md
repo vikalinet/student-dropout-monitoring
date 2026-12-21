@@ -23,6 +23,7 @@ student-dropout-monitoring/
 │   ├── fairness.py      метрики по полу
 │   ├── report.py        Evidently, разбор отчёта
 │   ├── quality.py       проверки качества батча до расчёта дрифта
+│   ├── alert_rules.py   генерация правил Prometheus из шаблона и конфига
 │   ├── metrics.py       Prometheus/Pushgateway
 │   └── monitor.py       полный цикл мониторинга
 ├── scripts/run_all.ps1  обучение + стек + ожидание Pushgateway + мониторинг
@@ -31,7 +32,7 @@ student-dropout-monitoring/
 │   ├── monitoring_registry.md   реестр сигналов, метрик и порогов
 │   └── runbook.md               порядок реакции на алерты
 ├── infra/
-│   ├── prometheus/      scrape + alert rules
+│   ├── prometheus/      scrape + шаблон и сгенерированные alert rules
 │   ├── alertmanager/    маршрутизация алертов
 │   ├── alert-sink/      локальный webhook-приёмник
 │   └── grafana/         datasource + dashboard
@@ -60,14 +61,19 @@ Poetry создаёт и использует `.venv` внутри проект�
 
 ```powershell
 poetry run python -m src.train
+poetry run python -m src.alert_rules
 docker compose up -d
 poetry run python -m src.monitor --scenario all
 ```
 
+`python -m src.alert_rules` подставляет пороги из `config.yaml` в
+`infra/prometheus/alerts.yml` по шаблону `alerts.template.yml`. После изменения
+правил или конфига перезапустите Prometheus (`docker compose restart prometheus`).
+
 Одной командой то же самое делает `scripts/run_all.ps1`: он обучает модель,
-поднимает стек, ждёт готовности Pushgateway (`http://localhost:9091/-/ready`,
-до 2 минут) и запускает мониторинг. Ошибка push или недоступность Pushgateway
-приводит к ненулевому коду возврата.
+генерирует правила, поднимает стек, перезапускает Prometheus, ждёт готовности
+Pushgateway (`http://localhost:9091/-/ready`, до 2 минут) и запускает мониторинг.
+Ошибка push или недоступность Pushgateway приводит к ненулевому коду возврата.
 
 Открыть:
 
@@ -106,10 +112,12 @@ poetry run python -m src.monitor --scenario all --no-push
 - порог классификации вынесен в `model.decision_threshold: 0.5` и вынимается из
   параметров перед созданием `CatBoostClassifier`.
 
-Доли 55/15/30 выбраны осознанно: при 70/15/15 тест содержит 664 строки, и базовый
-DP gap на `none` равен `0.217` — выше порога fairness-алерта `0.20`, то есть алерт
-срабатывал бы на контрольном сценарии. При 55/15/30 тест из 1 328 строк даёт
-базовый DP gap `0.179`, а validation из 663 строк достаточно для early stopping.
+Доли 55/15/30 дают validation из 663 строк для early stopping и test из 1 328
+строк для более устойчивых оценок метрик и fairness. Базовый DP gap на `none`
+равен `0.179` и находится близко к порогу `0.20`: на сплите 70/15/15 с тестом из
+664 строк он составляет `0.217`. Поэтому точечная fairness-оценка на одном тесте
+зависит от размера выборки, и разбиение не следует подгонять под порог — выводы о
+смещении нужно подкреплять доверительными интервалами или несколькими сплитами.
 
 ## Сценарии дрифта
 
@@ -216,8 +224,10 @@ Reference для Evidently — validation, current — тест после пр�
 | `StudentDropoutLowVolume` | `student_dropout_rows < 100` | `data_quality.min_rows` |
 | `StudentDropoutDataQuality` | `student_dropout_data_quality_ok == 0` | `data_quality` |
 
-Правила — `infra/prometheus/alerts.yml` (8 правил). `tests/test_alerts.py` сверяет
-выражения с порогами из `config.yaml`, чтобы значения не расходились.
+Правила — `infra/prometheus/alerts.yml` (8 правил), сгенерированный из
+`alerts.template.yml` и порогов `config.yaml` командой
+`poetry run python -m src.alert_rules`. `tests/test_alerts.py` проверяет, что файл
+совпадает с результатом генерации, а выражения — с порогами из конфига.
 
 Alertmanager (`infra/alertmanager/alertmanager.yml`) отправляет уведомления receiver'у
 `webhook` на `http://alert-sink:8080/alerts`. `alert-sink` — простой HTTP-сервер на
@@ -265,11 +275,13 @@ di_ratio = min(selection_rate) / max(selection_rate)
 
 Пороги fairness-алертов — `fairness.dp_gap_warn: 0.20` и `fairness.di_ratio_warn: 0.80`
 в `config.yaml` (правило «четырёх пятых» EEOC). Модель уже несправедлива по полу
-на контрольном сценарии: `dp_gap = 0.179`, `di_ratio = 0.561`. После сплита
-55/15/30 DP gap по всем сценариям лежит в диапазоне `0.153–0.185`, поэтому
+на контрольном сценарии: `dp_gap = 0.179`, `di_ratio = 0.561`. На тесте из 1 328
+строк DP gap по всем сценариям лежит в диапазоне `0.153–0.185`, поэтому
 `StudentDropoutFairnessGap` не срабатывает; DI ratio лежит в `0.555–0.780`, то есть
-`StudentDropoutFairnessDIRatio` активен даже на `none`. Это честный сигнал о
-базовом смещении модели, который нужно исследовать отдельно (порог 0.80 не стоит
+`StudentDropoutFairnessDIRatio` активен даже на `none`. При этом `dp_gap = 0.179`
+близок к порогу `0.20` и зависит от размера теста (на 664 строках было бы `0.217`),
+поэтому запас прочности здесь небольшой. DI ratio — честный сигнал о базовом
+смещении модели, который нужно исследовать отдельно (порог 0.80 не стоит
 подгонять под демо).
 
 ## Grafana
@@ -306,8 +318,9 @@ poetry run pytest -q
   данных), ошибка push в `stderr` и ненулевой код, режим `push=False`;
 - `tests/test_quality.py` — проверки схемы, объёма, пропусков, дубликатов,
   возрастного диапазона и минимального размера батча;
-- `tests/test_alerts.py` — соответствие выражений алертов порогам `config.yaml`
-  (включая `StudentDropoutLowVolume` и `StudentDropoutDataQuality`).
+- `tests/test_alerts.py` — соответствие сгенерированного `alerts.yml` шаблону и
+  порогам `config.yaml` (включая `StudentDropoutLowVolume` и
+  `StudentDropoutDataQuality`).
 
 ## Линтеры и форматтеры
 
@@ -337,8 +350,10 @@ F1 `0.799`, ROC AUC `0.913`, Brier score `0.128`.
 
 Что видно:
 
-- `grades_missing` роняет F1 до `0.637` (ниже `0.65`) и ухудшает калибровку
-  вероятностей (Brier `0.128` → `0.218`), запускает `StudentDropoutModelF1Low`;
+- `grades_missing` роняет F1 до `0.637` — ниже порога `0.65` всего на `0.013` —
+  и ухудшает калибровку вероятностей (Brier `0.128` → `0.218`), запускает
+  `StudentDropoutModelF1Low`; запас небольшой, поэтому срабатывание чувствительно
+  к выборке и сплиту;
 - `prior_shift` и `combined` дают `drift_share = 0.50 >= 0.20` и запускают
   `StudentDropoutTargetDrift` и `StudentDropoutDatasetDrift`;
 - `prior_shift` и `combined` из-за дубликатов ресемплинга дают
@@ -379,4 +394,3 @@ F1 `0.799`, ROC AUC `0.913`, Brier score `0.128`.
 Realinho, V., Vieira, P., Neto, C., et al. *Predict Students' Dropout and
 Academic Success*. UCI Machine Learning Repository, 2021.
 DOI: [10.24432/C5MC89](https://doi.org/10.24432/C5MC89), лицензия CC BY 4.0.
-C89](https://doi.org/10.24432/C5MC89), лицензия CC BY 4.0.

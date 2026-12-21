@@ -31,6 +31,7 @@
 ```powershell
 poetry install
 poetry run python -m src.train
+poetry run python -m src.alert_rules
 docker compose up -d
 poetry run python -m src.monitor --scenario all
 ```
