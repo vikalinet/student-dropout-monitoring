@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import warnings
+
 from evidently import Report
 from evidently.core.datasets import (
     BinaryClassification,
@@ -8,11 +10,15 @@ from evidently.core.datasets import (
 )
 from evidently.presets import ClassificationPreset, DataDriftPreset
 
+DRIFTED_COLUMNS_METRIC = "DriftedColumnsCount"
+VALUE_DRIFT_PREFIX = "ValueDrift(column="
+DEFAULT_DRIFT_THRESHOLD = 0.05
+
 
 def _prepare(frame):
-    # Evidently ожидает колонку target и не должен видеть сырой таргет и пол.
+    # Evidently ожидает target; сырой таргет, Gender и sex в отчёт не попадают.
     data = frame.copy()
-    data = data.drop(columns=[c for c in ("Target", "Gender") if c in data.columns])
+    data = data.drop(columns=[c for c in ("Target", "Gender", "sex") if c in data.columns])
 
     if "dropout" in data.columns:
         data = data.rename(columns={"dropout": "target"})
@@ -37,23 +43,23 @@ def build_report(reference, current):
     # Для ClassificationPreset нужен DataDefinition с бинарной классификацией.
     reference_data = PandasDataset(_prepare(reference), data_definition=_definition())
     current_data = PandasDataset(_prepare(current), data_definition=_definition())
-    presets = (
-        [DataDriftPreset(), ClassificationPreset()],
-        [DataDriftPreset()],
-    )
 
-    last_error = None
+    try:
+        return Report(metrics=[DataDriftPreset(), ClassificationPreset()]).run(
+            current_data=current_data,
+            reference_data=reference_data,
+        )
+    except Exception as error:
+        warnings.warn(
+            f"ClassificationPreset failed, falling back to DataDriftPreset: {error}",
+            RuntimeWarning,
+            stacklevel=2,
+        )
 
-    for metrics in presets:
-        try:
-            return Report(metrics=metrics).run(
-                current_data=current_data,
-                reference_data=reference_data,
-            )
-        except Exception as error:
-            last_error = error
-
-    raise last_error
+        return Report(metrics=[DataDriftPreset()]).run(
+            current_data=current_data,
+            reference_data=reference_data,
+        )
 
 
 def parse_report(result, target_column: str = "target") -> dict:
@@ -67,10 +73,10 @@ def parse_report(result, target_column: str = "target") -> dict:
         value = item.get("value")
 
         # Evidently 0.7 хранит имя метрики в metric_name, а не в metric_id.
-        if metric_name.startswith("DriftedColumnsCount") and isinstance(value, dict):
+        if metric_name.startswith(DRIFTED_COLUMNS_METRIC) and isinstance(value, dict):
             drift_share = float(value.get("share", 0.0))
 
-        if metric_name.startswith("ValueDrift(column="):
+        if metric_name.startswith(VALUE_DRIFT_PREFIX):
             config = item.get("config", {})
             column = config.get("column")
 
@@ -79,7 +85,7 @@ def parse_report(result, target_column: str = "target") -> dict:
 
             if isinstance(value, (int, float)):
                 method = str(config.get("method", ""))
-                threshold = float(config.get("threshold", 0.05))
+                threshold = float(config.get("threshold", DEFAULT_DRIFT_THRESHOLD))
 
                 # Для p-value дрифт при значении ниже порога, для расстояний — выше.
                 if "p_value" in method or "p-value" in method:

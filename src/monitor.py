@@ -69,11 +69,6 @@ def run_scenario(
     )
 
     drift = parse_report(result)
-    # Подстраховка: заметный сдвиг доли таргета тоже считаем дрифтом.
-    target_delta = abs(float(current["dropout"].mean()) - float(reference["dropout"].mean()))
-
-    if target_delta > 0.05:
-        drift["target_drift"] = 1
 
     fairness = compute_fairness(
         current["dropout"],
