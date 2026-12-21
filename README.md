@@ -26,7 +26,7 @@ student-dropout-monitoring/
 │   ├── alert_rules.py   генерация правил Prometheus из шаблона и конфига
 │   ├── metrics.py       Prometheus/Pushgateway
 │   └── monitor.py       полный цикл мониторинга
-├── scripts/run_all.ps1  обучение + стек + ожидание Pushgateway + мониторинг
+├── scripts/run_all.ps1  обучение + правила + стек + ожидание Pushgateway + мониторинг
 ├── docs/
 │   ├── model_card.md            паспорт модели
 │   ├── monitoring_registry.md   реестр сигналов, метрик и порогов
@@ -126,10 +126,11 @@ poetry run python -m src.monitor --scenario all --no-push
 | `none` | контрольный батч без изменений |
 | `age_shift` | `Age at enrollment += 5` |
 | `prior_shift` | доля `dropout = 1` меняется с ~32% до 60% ресемплингом |
-| `grades_missing` | `Curricular units 2nd sem (approved) = 0` |
+| `grades_missing` | `Curricular units 1st sem (approved) = 0` и `Curricular units 2nd sem (approved) = 0` |
 | `combined` | `age_shift` + `prior_shift` |
 
-`grades_missing` обнуляет оценки: `Curricular units 2nd sem (approved) = 0`.
+`grades_missing` обнуляет обе колонки approved: `Curricular units 1st sem (approved)`
+и `Curricular units 2nd sem (approved) = 0`.
 
 Как работает `prior_shift`: `_resample_prior` приводит долю положительного класса
 к `drift.target_positive_rate: 0.6` при сохранении общего числа строк. На тесте из
@@ -201,6 +202,10 @@ Reference для Evidently — validation, current — тест после пр�
 | `student_dropout_fairness_eo_gap` | equal opportunity gap |
 | `student_dropout_fairness_fpr_gap` | FPR gap |
 | `student_dropout_fairness_di_ratio` | disparate impact ratio |
+| `student_dropout_fairness_dp_gap_ci_low`, `_ci_high` | 95% бутстрэп-интервал DP gap |
+| `student_dropout_fairness_eo_gap_ci_low`, `_ci_high` | 95% бутстрэп-интервал EO gap |
+| `student_dropout_fairness_fpr_gap_ci_low`, `_ci_high` | 95% бутстрэп-интервал FPR gap |
+| `student_dropout_fairness_di_ratio_ci_low`, `_ci_high` | 95% бутстрэп-интервал DI ratio |
 | `student_dropout_group_selection_rate{sex=...}` | доля положительных решений по полу |
 | `student_dropout_group_tpr{sex=...}` | TPR по полу |
 | `student_dropout_group_fpr{sex=...}` | FPR по полу |
@@ -216,6 +221,7 @@ Reference для Evidently — validation, current — тест после пр�
 | Алерт | Условие | Источник порога |
 |---|---|---|
 | `StudentDropoutModelF1Low` | `student_dropout_model_f1 < 0.65` | `monitoring.f1_warn` |
+| `StudentDropoutBrierHigh` | `student_dropout_model_brier_score > 0.20` | `monitoring.brier_warn` |
 | `StudentDropoutAgeDrift` | `student_dropout_column_drift{column="Age at enrollment"} == 1` | Evidently |
 | `StudentDropoutTargetDrift` | `student_dropout_target_drift == 1` | Evidently |
 | `StudentDropoutFairnessGap` | `student_dropout_fairness_dp_gap > 0.20` | `fairness.dp_gap_warn` |
@@ -224,7 +230,7 @@ Reference для Evidently — validation, current — тест после пр�
 | `StudentDropoutLowVolume` | `student_dropout_rows < 100` | `data_quality.min_rows` |
 | `StudentDropoutDataQuality` | `student_dropout_data_quality_ok == 0` | `data_quality` |
 
-Правила — `infra/prometheus/alerts.yml` (8 правил), сгенерированный из
+Правила — `infra/prometheus/alerts.yml` (9 правил), сгенерированный из
 `alerts.template.yml` и порогов `config.yaml` командой
 `poetry run python -m src.alert_rules`. `tests/test_alerts.py` проверяет, что файл
 совпадает с результатом генерации, а выражения — с порогами из конфига.
@@ -273,16 +279,22 @@ di_ratio = min(selection_rate) / max(selection_rate)
 `Gender` исключён из признаков модели: пол используется только для аудита,
 чтобы fairness-метрики не были тривиальными.
 
+Для оценки неопределённости считается стратифицированный бутстрэп по группам
+пола (`fairness.bootstrap_samples: 500`, `bootstrap_confidence: 0.95`,
+`bootstrap_seed: 42`); 95% интервалы пишутся в JSON и Prometheus. На `none`:
+`dp_gap = 0.179` (95% CI `0.128–0.232`), `di_ratio = 0.561` (95% CI
+`0.475–0.662`). Интервал DP gap включает порог `0.20`, поэтому точечную оценку
+ниже порога нельзя считать устойчивым отсутствием разрыва.
+
 Пороги fairness-алертов — `fairness.dp_gap_warn: 0.20` и `fairness.di_ratio_warn: 0.80`
-в `config.yaml` (правило «четырёх пятых» EEOC). Модель уже несправедлива по полу
-на контрольном сценарии: `dp_gap = 0.179`, `di_ratio = 0.561`. На тесте из 1 328
-строк DP gap по всем сценариям лежит в диапазоне `0.153–0.185`, поэтому
-`StudentDropoutFairnessGap` не срабатывает; DI ratio лежит в `0.555–0.780`, то есть
-`StudentDropoutFairnessDIRatio` активен даже на `none`. При этом `dp_gap = 0.179`
-близок к порогу `0.20` и зависит от размера теста (на 664 строках было бы `0.217`),
-поэтому запас прочности здесь небольшой. DI ratio — честный сигнал о базовом
-смещении модели, который нужно исследовать отдельно (порог 0.80 не стоит
-подгонять под демо).
+в `config.yaml` (правило «четырёх пятых» EEOC). На тесте из 1 328 строк DP gap
+по сценариям лежит в диапазоне `0.011–0.185`, поэтому `StudentDropoutFairnessGap`
+не срабатывает; при этом у основных сценариев 95% CI включает `0.20`
+(`none` — `0.128–0.232`, `age_shift` — `0.136–0.240`). DI ratio лежит в
+`0.555–0.988`: `StudentDropoutFairnessDIRatio` активен на `none`, `age_shift`,
+`prior_shift` и `combined`, а на `grades_missing` (`0.988`) не срабатывает.
+Это честный сигнал о базовом смещении модели, который нужно исследовать отдельно
+(порог 0.80 не стоит подгонять под демо).
 
 ## Grafana
 
@@ -294,7 +306,7 @@ di_ratio = min(selection_rate) / max(selection_rate)
 - **Demographic parity gap by scenario** — линия порога `0.20`, значения выше красные;
 - **Selection rate by sex and scenario** — столбцы `female / <scenario>` и
   `male / <scenario>`;
-- **Brier score by scenario** — калибровка вероятностей, чем ниже, тем лучше;
+- **Brier score by scenario** — линия порога `0.20`, значения выше красные;
 - **Duplicate rows share by scenario** — линия порога `0.20`, значения выше красные;
 - **Drifted columns by scenario** — таблица колонок с `student_dropout_column_drift == 1`;
 - **Batch size by scenario** — линия порога `100` (алерт `StudentDropoutLowVolume`);
@@ -311,7 +323,8 @@ poetry run pytest -q
 - `tests/test_data.py` — признаки, категориальные признаки, сплит train/validation/test;
 - `tests/test_drift.py` — все сценарии дрифта, включая `prior_shift` с реальной
   долей `0.6` из конфига и `grades_missing`;
-- `tests/test_fairness.py` — расчёт групповых метрик и разрывов;
+- `tests/test_fairness.py` — расчёт групповых метрик и разрывов, воспроизводимость
+  бутстрэп-интервалов;
 - `tests/test_report.py` — парсер Evidently, исключение `Target`/`Gender`/`sex`,
   предупреждение при fallback `ClassificationPreset`;
 - `tests/test_metrics.py` — экспорт метрик в Prometheus (включая Brier и качество
@@ -319,8 +332,10 @@ poetry run pytest -q
 - `tests/test_quality.py` — проверки схемы, объёма, пропусков, дубликатов,
   возрастного диапазона и минимального размера батча;
 - `tests/test_alerts.py` — соответствие сгенерированного `alerts.yml` шаблону и
-  порогам `config.yaml` (включая `StudentDropoutLowVolume` и
-  `StudentDropoutDataQuality`).
+  порогам `config.yaml` (включая `StudentDropoutBrierHigh`,
+  `StudentDropoutLowVolume` и `StudentDropoutDataQuality`);
+- `tests/test_monitor.py` — `run_scenario` и полный цикл `main`: отчёты,
+  JSON-метрики, режим `--no-push`.
 
 ## Линтеры и форматтеры
 
@@ -340,20 +355,20 @@ F1 `0.799`, ROC AUC `0.913`, Brier score `0.128`.
 
 Результат прогона `poetry run python -m src.monitor --scenario all`:
 
-| Сценарий | F1 | Brier | Drift share | Target drift | Age drift | DP gap | DI ratio | Duplicate share | Quality |
+| Сценарий | F1 | Brier | Drift share | Target drift | Age drift | DP gap (95% CI) | DI ratio (95% CI) | Duplicate share | Quality |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| none | 0.799 | 0.128 | 0.11 | 0 | 0 | 0.179 | 0.561 | 0.00 | OK |
-| age_shift | 0.797 | 0.128 | 0.13 | 0 | 1 | 0.184 | 0.555 | 0.00 | OK |
-| prior_shift | 0.847 | 0.153 | 0.50 | 1 | 1 | 0.183 | 0.689 | 0.33 | FAIL |
-| grades_missing | 0.637 | 0.218 | 0.18 | 0 | 0 | 0.153 | 0.780 | 0.00 | OK |
-| combined | 0.847 | 0.152 | 0.50 | 1 | 1 | 0.185 | 0.687 | 0.33 | FAIL |
+| none | 0.799 | 0.128 | 0.11 | 0 | 0 | 0.179 (0.128–0.232) | 0.561 (0.475–0.662) | 0.00 | OK |
+| age_shift | 0.797 | 0.128 | 0.13 | 0 | 1 | 0.184 (0.136–0.240) | 0.555 (0.472–0.651) | 0.00 | OK |
+| prior_shift | 0.847 | 0.153 | 0.50 | 1 | 1 | 0.183 (0.133–0.235) | 0.689 (0.623–0.766) | 0.33 | FAIL |
+| grades_missing | 0.492 | 0.249 | 0.21 | 0 | 0 | 0.011 (0.001–0.032) | 0.988 (0.968–0.999) | 0.00 | OK |
+| combined | 0.847 | 0.152 | 0.50 | 1 | 1 | 0.185 (0.135–0.235) | 0.687 (0.623–0.766) | 0.33 | FAIL |
 
 Что видно:
 
-- `grades_missing` роняет F1 до `0.637` — ниже порога `0.65` всего на `0.013` —
-  и ухудшает калибровку вероятностей (Brier `0.128` → `0.218`), запускает
-  `StudentDropoutModelF1Low`; запас небольшой, поэтому срабатывание чувствительно
-  к выборке и сплиту;
+- `grades_missing` (обе колонки approved обнулены) роняет F1 до `0.492` — на
+  `0.158` ниже порога `0.65`, Brier растёт до `0.249` (выше порога `0.20`),
+  drift share `0.21 >= 0.20`; срабатывают `StudentDropoutModelF1Low`,
+  `StudentDropoutBrierHigh` и `StudentDropoutDatasetDrift`;
 - `prior_shift` и `combined` дают `drift_share = 0.50 >= 0.20` и запускают
   `StudentDropoutTargetDrift` и `StudentDropoutDatasetDrift`;
 - `prior_shift` и `combined` из-за дубликатов ресемплинга дают
@@ -364,15 +379,17 @@ F1 `0.799`, ROC AUC `0.913`, Brier score `0.128`.
 - `none` имеет `drift_share = 0.11` из-за конечных размеров validation/test,
   но ниже порога `0.20`, поэтому `StudentDropoutDatasetDrift` не срабатывает;
 - `StudentDropoutLowVolume` не срабатывает: во всех сценариях 1 328 строк ≥ 100;
-- `StudentDropoutFairnessGap` не срабатывает ни в одном сценарии (DP gap ≤ 0.185);
-- `StudentDropoutFairnessDIRatio` срабатывает во всех сценариях, включая `none`
-  (DI ratio ≤ 0.780), — это отражает уже существующее смещение модели по полу.
+- `StudentDropoutFairnessGap` не срабатывает ни в одном сценарии (DP gap ≤ 0.185),
+  но 95% CI для `none` (`0.128–0.232`) включает порог `0.20`, поэтому нулевая
+  гипотеза о превышении не отклоняется;
+- `StudentDropoutFairnessDIRatio` срабатывает на `none`, `age_shift`, `prior_shift`,
+  `combined` (DI ratio `0.555–0.689`) и не срабатывает на `grades_missing` (`0.988`).
 
 ## Артефакты запуска
 
 - `artifacts/screenshots/grafana_dashboard.png` — дашборд Grafana с порогами и
   подписями сценариев;
-- `artifacts/screenshots/prometheus_alerts.png` — 8 правил алертов и их состояния;
+- `artifacts/screenshots/prometheus_alerts.png` — 9 правил алертов и их состояния;
 - `artifacts/screenshots/alertmanager_alerts.png` — сгруппированные алерты у receiver
   `webhook`;
 - `artifacts/screenshots/evidently_report.png` — пример HTML-отчёта Evidently;
@@ -381,7 +398,7 @@ F1 `0.799`, ROC AUC `0.913`, Brier score `0.128`.
 - `artifacts/sample_report/baseline_metrics.json` — метрики baseline на test,
   включая Brier score;
 - `artifacts/sample_report/metrics_*.json` — JSON-метрики по всем сценариям,
-  включая Brier, качество данных и fairness;
+  включая Brier, качество данных, fairness и бутстрэп-интервалы;
 - `artifacts/alert_sink_delivery.log` — пример реально доставленных webhook-алертов.
 
 ## Данные и лицензия

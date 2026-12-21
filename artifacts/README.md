@@ -6,9 +6,10 @@
 ## Скриншоты
 
 - `screenshots/grafana_dashboard.png` — дашборд Grafana: F1, drift share,
-  DP gap, selection rate, Brier score, доля дубликатов, таблица дрифтующих
-  колонок, размер батча и positive rate по сценариям.
-- `screenshots/prometheus_alerts.png` — восемь правил алертов и их состояние
+  DP gap, selection rate, Brier score, доля дубликатов, таблица колонок с
+  дрифтом, размер батча и positive rate по сценариям; 95% CI fairness — в
+  `sample_report/metrics_*.json` и метриках Prometheus.
+- `screenshots/prometheus_alerts.png` — девять правил алертов и их состояние
   после прогона.
 - `screenshots/alertmanager_alerts.png` — сгруппированные алерты у receiver
   `webhook`.
@@ -22,7 +23,7 @@
 - `sample_report/baseline_metrics.json` — метрики обученной модели на test,
   включая Brier score;
 - `sample_report/metrics_<scenario>.json` — метрики модели, дрифта, качества
-  данных и fairness по всем пяти сценариям;
+  данных, fairness и бутстрэп-интервалы по всем пяти сценариям;
 - `alert_sink_delivery.log` — пример реально доставленных Alertmanager
   webhook-сообщений в `alert-sink`.
 
