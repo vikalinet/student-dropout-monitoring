@@ -19,36 +19,40 @@ from .data import feature_columns, load_dataset, prepare_features, split_data
 def train(config: dict | None = None) -> dict:
     config = config or load_config()
     frame = load_dataset(config)
-    train_frame, test_frame = split_data(frame, config)
+    train_frame, validation_frame, test_frame = split_data(frame, config)
     features = feature_columns(config, frame)
     categorical = [
         column for column in config["dataset"]["categorical_columns"] if column in features
     ]
 
     train_features = prepare_features(train_frame, features, categorical)
+    validation_features = prepare_features(validation_frame, features, categorical)
     test_features = prepare_features(test_frame, features, categorical)
     train_target = train_frame["dropout"]
+    validation_target = validation_frame["dropout"]
     test_target = test_frame["dropout"]
 
     params = dict(config["model"])
+    threshold = float(params.pop("decision_threshold"))
     params["cat_features"] = categorical
     model = CatBoostClassifier(**params)
     model.fit(
         train_features,
         train_target,
-        eval_set=(test_features, test_target),
+        eval_set=(validation_features, validation_target),
         use_best_model=True,
     )
 
-    threshold = float(config["fairness"]["threshold"])
     probability = model.predict_proba(test_features)[:, 1]
     # Порог из конфига фиксирует решение модели на тесте.
     prediction = (probability >= threshold).astype(int)
 
     metrics = {
         "n_train": int(len(train_frame)),
+        "n_validation": int(len(validation_frame)),
         "n_test": int(len(test_frame)),
         "positive_rate_train": float(train_target.mean()),
+        "positive_rate_validation": float(validation_target.mean()),
         "positive_rate_test": float(test_target.mean()),
         "threshold": threshold,
         "accuracy": float(accuracy_score(test_target, prediction)),

@@ -81,16 +81,34 @@ def prepare_features(
 def split_data(
     frame: pd.DataFrame,
     config: dict | None = None,
-) -> tuple[pd.DataFrame, pd.DataFrame]:
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     config = config or load_config()
-    train_frame, test_frame = train_test_split(
+    test_size = float(config["dataset"]["test_size"])
+    validation_size = float(config["dataset"]["validation_size"])
+    holdout_size = test_size + validation_size
+
+    if not 0 < holdout_size < 1:
+        raise ValueError("test_size + validation_size must be between 0 and 1")
+
+    train_frame, holdout_frame = train_test_split(
         frame,
-        test_size=config["dataset"]["test_size"],
+        test_size=holdout_size,
         stratify=frame["dropout"],
         random_state=config["dataset"]["random_state"],
     )
+    test_fraction = test_size / holdout_size
+    validation_frame, test_frame = train_test_split(
+        holdout_frame,
+        test_size=test_fraction,
+        stratify=holdout_frame["dropout"],
+        random_state=config["dataset"]["random_state"],
+    )
 
-    return train_frame.reset_index(drop=True), test_frame.reset_index(drop=True)
+    return (
+        train_frame.reset_index(drop=True),
+        validation_frame.reset_index(drop=True),
+        test_frame.reset_index(drop=True),
+    )
 
 
 if __name__ == "__main__":

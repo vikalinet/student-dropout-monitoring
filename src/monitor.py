@@ -33,6 +33,7 @@ def load_model(config: dict) -> tuple[CatBoostClassifier, list[str], list[str]]:
 
 def run_scenario(
     model: CatBoostClassifier,
+    reference_frame,
     test_frame,
     features: list[str],
     categorical: list[str],
@@ -40,9 +41,9 @@ def run_scenario(
     config: dict,
     push: bool = True,
 ) -> dict:
-    threshold = float(config["fairness"]["threshold"])
-    # Сравниваем тест с его же сдвинутой версией.
-    reference = test_frame.copy()
+    threshold = float(config["model"]["decision_threshold"])
+    # Reference — валидационная выборка, current — сдвинутый тест.
+    reference = reference_frame.copy()
     current = make_current(test_frame, scenario, config)
 
     reference_probability = model.predict_proba(prepare_features(reference, features, categorical))[
@@ -124,7 +125,7 @@ def main() -> None:
     config = load_config(args.config)
     model, features, categorical = load_model(config)
     frame = load_dataset(config)
-    _, test_frame = split_data(frame, config)
+    _, validation_frame, test_frame = split_data(frame, config)
     scenarios = config["drift"]["scenarios"] if args.scenario == "all" else [args.scenario]
 
     results = []
@@ -133,6 +134,7 @@ def main() -> None:
         results.append(
             run_scenario(
                 model,
+                validation_frame,
                 test_frame,
                 features,
                 categorical,
