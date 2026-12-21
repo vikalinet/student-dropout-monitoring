@@ -1,0 +1,112 @@
+from __future__ import annotations
+
+import math
+
+from prometheus_client import CollectorRegistry, Gauge, push_to_gateway
+
+MODEL_METRICS = {
+    "f1": ("student_dropout_model_f1", "F1 score"),
+    "precision": ("student_dropout_model_precision", "Precision"),
+    "recall": ("student_dropout_model_recall", "Recall"),
+    "roc_auc": ("student_dropout_model_roc_auc", "ROC AUC"),
+    "accuracy": ("student_dropout_model_accuracy", "Accuracy"),
+}
+
+BATCH_METRICS = {
+    "n": ("student_dropout_rows", "Rows in current batch"),
+    "positive_rate": ("student_dropout_positive_rate", "Positive rate in current batch"),
+}
+
+DRIFT_METRICS = {
+    "drift_share": ("student_dropout_drift_share", "Share of drifted columns"),
+    "dataset_drift": ("student_dropout_dataset_drift", "Dataset drift flag"),
+    "target_drift": ("student_dropout_target_drift", "Target drift flag"),
+}
+
+FAIRNESS_METRICS = {
+    "dp_gap": ("student_dropout_fairness_dp_gap", "Demographic parity gap"),
+    "eo_gap": ("student_dropout_fairness_eo_gap", "Equal opportunity gap"),
+    "fpr_gap": ("student_dropout_fairness_fpr_gap", "FPR gap"),
+    "di_ratio": ("student_dropout_fairness_di_ratio", "Disparate impact ratio"),
+}
+
+GROUP_METRICS = {
+    "selection_rate": ("student_dropout_group_selection_rate", "Selection rate by sex"),
+    "tpr": ("student_dropout_group_tpr", "TPR by sex"),
+    "fpr": ("student_dropout_group_fpr", "FPR by sex"),
+    "precision": ("student_dropout_group_precision", "Precision by sex"),
+    "f1": ("student_dropout_group_f1", "F1 by sex"),
+    "n": ("student_dropout_group_n", "Rows by sex"),
+}
+
+
+def _set(gauge: Gauge, value, **labels) -> None:
+    if value is None:
+        return
+
+    number = float(value)
+    # Пропускаем NaN/inf, чтобы не ломать экспорт метрик.
+    if not math.isfinite(number):
+        return
+
+    gauge.labels(**labels).set(number)
+
+
+def _make_gauges(
+    registry: CollectorRegistry,
+    specs: dict[str, tuple[str, str]],
+    labels: list[str],
+) -> dict[str, Gauge]:
+    return {
+        key: Gauge(name, description, labels, registry=registry)
+        for key, (name, description) in specs.items()
+    }
+
+
+def publish(scenario: str, payload: dict, config: dict, push: bool = True) -> None:
+    registry = CollectorRegistry()
+    model_gauges = _make_gauges(registry, MODEL_METRICS, ["scenario"])
+    batch_gauges = _make_gauges(registry, BATCH_METRICS, ["scenario"])
+    drift_gauges = _make_gauges(registry, DRIFT_METRICS, ["scenario"])
+    fairness_gauges = _make_gauges(registry, FAIRNESS_METRICS, ["scenario"])
+    column_drift = Gauge(
+        "student_dropout_column_drift",
+        "Column drift flag",
+        ["scenario", "column"],
+        registry=registry,
+    )
+    group_gauges = _make_gauges(registry, GROUP_METRICS, ["scenario", "sex"])
+
+    for key, gauge in model_gauges.items():
+        _set(gauge, payload[key], scenario=scenario)
+
+    for key, gauge in batch_gauges.items():
+        _set(gauge, payload[key], scenario=scenario)
+
+    for key, gauge in drift_gauges.items():
+        _set(gauge, payload[key], scenario=scenario)
+
+    fairness = payload["fairness"]
+    
+    for key, gauge in fairness_gauges.items():
+        _set(gauge, fairness[key], scenario=scenario)
+
+    for column, value in payload["column_drift"].items():
+        _set(column_drift, value, scenario=scenario, column=column)
+
+    for group in fairness["groups"]:
+        for key, gauge in group_gauges.items():
+            _set(gauge, group[key], scenario=scenario, sex=group["sex"])
+
+    if not push:
+        return
+
+    try:
+        push_to_gateway(
+            config["monitoring"]["pushgateway_url"],
+            job=config["monitoring"]["job_name"],
+            registry=registry,
+            grouping_key={"scenario": scenario},
+        )
+    except Exception as error:
+        print(f"pushgateway unavailable: {error}")
