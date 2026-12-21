@@ -1,0 +1,99 @@
+from __future__ import annotations
+
+from evidently import Report
+from evidently.core.datasets import (
+    BinaryClassification,
+    DataDefinition,
+    PandasDataset,
+)
+from evidently.presets import ClassificationPreset, DataDriftPreset
+
+
+def _prepare(frame):
+    # Evidently ожидает колонку target и не должен видеть сырой таргет и пол.
+    data = frame.copy()
+    data = data.drop(columns=[c for c in ("Target", "Gender") if c in data.columns])
+
+    if "dropout" in data.columns:
+        data = data.rename(columns={"dropout": "target"})
+
+    return data
+
+
+def _definition() -> DataDefinition:
+    return DataDefinition(
+        classification=[
+            BinaryClassification(
+                target="target",
+                prediction_labels="prediction",
+                prediction_probas="probability",
+                pos_label=1,
+            )
+        ]
+    )
+
+
+def build_report(reference, current):
+    # Для ClassificationPreset нужен DataDefinition с бинарной классификацией.
+    reference_data = PandasDataset(_prepare(reference), data_definition=_definition())
+    current_data = PandasDataset(_prepare(current), data_definition=_definition())
+    presets = (
+        [DataDriftPreset(), ClassificationPreset()],
+        [DataDriftPreset()],
+    )
+
+    last_error = None
+    
+    for metrics in presets:
+        try:
+            return Report(metrics=metrics).run(
+                current_data=current_data,
+                reference_data=reference_data,
+            )
+        except Exception as error:
+            last_error = error
+
+    raise last_error
+
+
+def parse_report(result, target_column: str = "target") -> dict:
+    data = result.dict()
+    drift_share = 0.0
+    column_drift: dict[str, int] = {}
+    target_drift = 0
+
+    for item in data.get("metrics", []):
+        metric_name = item.get("metric_name", "")
+        value = item.get("value")
+
+        # Evidently 0.7 хранит имя метрики в metric_name, а не в metric_id.
+        if metric_name.startswith("DriftedColumnsCount") and isinstance(value, dict):
+            drift_share = float(value.get("share", 0.0))
+
+        if metric_name.startswith("ValueDrift(column="):
+            config = item.get("config", {})
+            column = config.get("column")
+            
+            if not column:
+                column = metric_name.split("column=", 1)[1].split(",", 1)[0]
+
+            if isinstance(value, (int, float)):
+                method = str(config.get("method", ""))
+                threshold = float(config.get("threshold", 0.05))
+
+                # Для p-value дрифт при значении ниже порога, для расстояний — выше.
+                if "p_value" in method or "p-value" in method:
+                    drifted = int(float(value) < threshold)
+                else:
+                    drifted = int(float(value) >= threshold)
+
+                column_drift[column] = drifted
+                
+                if column == target_column:
+                    target_drift = drifted
+
+    return {
+        "drift_share": drift_share,
+        "column_drift": column_drift,
+        "target_drift": target_drift,
+    }
