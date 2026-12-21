@@ -318,6 +318,8 @@ di_ratio = min(selection_rate) / max(selection_rate)
 poetry run pytest -q
 ```
 
+Сейчас в наборе 25 тестов.
+
 Покрыты:
 
 - `tests/test_data.py` — признаки, категориальные признаки, сплит train/validation/test;
